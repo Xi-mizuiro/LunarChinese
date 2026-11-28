@@ -16,50 +16,71 @@ Lunar Client 1.8.9 的简体中文汉化模组。单个 jar 同时作为 Forge �
 - 字体子集覆盖 GB2312 常用字和界面实际用字，界面功能不变，字形略有变化
 - 字体资源改名为 `lunarzh-r-noto.ttf` / `lunarzh-b-noto.ttf`，避免旧字体被浏览器缓存
 
-## 适用版本
-
-- Lunar Client 1.8.9（Forge）
-- 仅适配 `v2.23.24-2648`
-
 ## 安装
 
 1. 完全关闭游戏和 Lunar Client 启动器（在任务管理器确认没有残留的 `Lunar Client` / `javaw` 进程）
-2. 把 `LunarChinese.jar` 放进：
+2. 把发布页的 `LunarChinese.jar` 放进：
    `%USERPROFILE%\.lunarclient\profiles\1.8\mods\forge-1.8.9`
 3. 启动一次游戏，完全退出后再启动一次，让 `-javaagent` 参数生效
 
-详细步骤和常见问题见 [安装指南](LunarChinese-安装指南.md)。
+详细步骤见 [安装指南](LunarChinese-安装指南.md)。
 
-## 文件校验
+## 文件校验（官方发布包）
 
 - 文件：`LunarChinese.jar`
 - 版本：`2.1`
 - 大小：`3,412,517` 字节
 - SHA-256：`2F05E82C60227914953E3622040FF93A804FB7453F3A6CE57328C3E86B39C2D8`
 
-## 字体与许可证
+## 源码结构
 
-- 中文界面字体：Noto Sans SC Regular / Bold（子集）
-- 字体版权：Copyright 2014-2021 Adobe
-- 字体许可证：SIL Open Font License 1.1
-- 许可证全文随 jar 放在 `lunarzh/fonts/OFL.txt`
-- 旧版微软等线字体已从 jar 中移除
+```text
+src/main/java/
+  lunarzh/                        模组主类、字体、网页/Forge 注入
+  lunarzh/agent/                  Java agent 与字节码转换器
+  com/moonsworth/lunar/client/l/f/c/
+    LunarZhBridge.java            注入到 Lunar 加载器的运行时桥
+src/main/resources/lunarzh/
+  zh_CN.json                      语言表
+  i18n.js                         Web UI 翻译脚本
+  fonts/r.ttf, b.ttf, OFL.txt     Noto Sans SC 子集与许可证
+stubs/src/                        编译期空签名，不打包
+build.ps1                         构建脚本
+```
 
-## 已知限制
+## 构建
 
-- 仅针对 Lunar Client 1.8.9，Lunar 更新后可能需要适配
-- 聊天、玩家名、服务器名和部分专有名词保留原文
-- 仅客户端文字本地化，不修改玩法数据；是否允许请遵守所游玩服务器的规则
+需要：
 
-## 致谢
+- JDK 8（`javac.exe` 可用）
+- `Forge_v1_8.jar`（来自你自己的 Lunar Client 安装）
+- ASM 9.x
+- Gson 2.8.x（仅编译期）
 
-- Trusler
-- Xi_mizuiro (XXXi)
+把 ASM 和 Gson 放进 `libs/`，或者用参数指定路径。第三方 jar 不要提交到仓库。
 
-## 免责声明
+```powershell
+.\build.ps1 `
+  -JdkHome "C:\Program Files\Java\jdk1.8.0_xxx" `
+  -ForgeJar "$env:USERPROFILE\.lunarclient\offline\multiver\Forge_v1_8.jar" `
+  -AsmJar ".\libs\asm-9.7.1.jar" `
+  -GsonJar ".\libs\gson-2.8.9.jar"
+```
+
+输出：`build\LunarChinese.jar`。
+
+说明：
+
+- `stubs/src` 只用于编译，不会进入 jar。
+- `LunarZhBridge` 必须保持在 `com.moonsworth.lunar.client.l.f.c` 包内，运行时由 agent 定义到 Lunar 的类加载器。
+- 构建脚本会把 ASM 类打进 jar，避免运行期找不到 ASM9。
+- 仓库不包含 Lunar、Forge、Genesis 的 jar，需要用户自行安装。
+
+## 许可证
+
+- 代码：MIT，见 `LICENSE`
+- 字体：SIL OFL 1.1，见 `src/main/resources/lunarzh/fonts/OFL.txt`
+- ASM：BSD 3-Clause，见 `licenses/ASM.txt`
+- 其他第三方声明：见 `THIRD_PARTY_NOTICES.md`
 
 本项目与 Moonsworth / Lunar Client 无关联。使用第三方客户端修改的风险由使用者自行承担。
-
-## 代码许可证
-
-暂未指定开源许可证。在仓库添加 `LICENSE` 前，默认保留所有权利。字体部分按上面的 OFL 1.1 单独授权。
