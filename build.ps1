@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$JdkHome = $env:JAVA_HOME,
     [string]$ForgeJar = "",
     [string]$AsmJar = "",
@@ -33,20 +33,14 @@ New-Item -ItemType Directory -Force -Path $StubOut, $ClassOut, $AsmTmp, $Stage |
 
 # 1. 编译只用于编译期的空签名，不打包
 $stubFiles = (Get-ChildItem -Path (Join-Path $Root "stubs\src") -Recurse -Filter *.java).FullName
-$ErrorActionPreference = "Continue"
-& $javac -encoding UTF-8 -source 8 -target 8 -Xlint:none -proc:none -d $StubOut $stubFiles 2>&1 | ForEach-Object { Write-Host $_ }
-$stubCode = $LASTEXITCODE
-$ErrorActionPreference = "Stop"
-if ($stubCode -ne 0) { throw "stubs 编译失败" }
+& $javac -encoding UTF-8 -source 8 -target 8 -proc:none -d $StubOut $stubFiles
+if ($LASTEXITCODE -ne 0) { throw "stubs 编译失败" }
 
 # 2. 编译模组和 agent
 $srcFiles = (Get-ChildItem -Path (Join-Path $Root "src\main\java") -Recurse -Filter *.java).FullName
 $cp = "$ForgeJar;$AsmJar;$GsonJar;$StubOut"
-$ErrorActionPreference = "Continue"
-& $javac -encoding UTF-8 -source 8 -target 8 -Xlint:none -proc:none -cp $cp -sourcepath (Join-Path $Root "src\main\java") -d $ClassOut $srcFiles 2>&1 | ForEach-Object { Write-Host $_ }
-$srcCode = $LASTEXITCODE
-$ErrorActionPreference = "Stop"
-if ($srcCode -ne 0) { throw "源码编译失败" }
+& $javac -encoding UTF-8 -source 8 -target 8 -proc:none -cp $cp -sourcepath (Join-Path $Root "src\main\java") -d $ClassOut $srcFiles
+if ($LASTEXITCODE -ne 0) { throw "源码编译失败" }
 
 # 3. 资源
 Copy-Item -Path (Join-Path $Root "src\main\resources\*") -Destination $Stage -Recurse -Force
@@ -65,7 +59,7 @@ Copy-Item -Path (Join-Path $AsmTmp "org") -Destination (Join-Path $Stage "org") 
 
 # 6. 元数据
 $mcmod = @'
-[{"modid":"lunarzh","name":"LunarChinese","description":"Native Simplified Chinese localization for Lunar Client 1.8.9 (language table injection, web UI translation and CFont replacement).","version":"2.2","mcversion":"1.8.9","authorList":["Trusler, Xi_mizuiro"],"credits":"Trusler / Xi_mizuiro (XXXi)","clientSideOnly":true}]
+[{"modid":"lunarzh","name":"LunarChinese","description":"Native Simplified Chinese localization for Lunar Client 1.8.9 (language table injection, web UI translation and CFont replacement).","version":"2.1.1","mcversion":"1.8.9","authorList":["Trusler, Xi_mizuiro"],"credits":"Trusler / Xi_mizuiro (XXXi)","clientSideOnly":true}]
 '@
 [IO.File]::WriteAllText((Join-Path $Stage "mcmod.info"), $mcmod, (New-Object System.Text.UTF8Encoding($false)))
 
@@ -77,24 +71,10 @@ Copy-Item -LiteralPath (Join-Path $Root "LICENSE") -Destination (Join-Path $meta
 Copy-Item -LiteralPath (Join-Path $Root "licenses\ASM.txt") -Destination (Join-Path $metaInf "ASM-LICENSE.txt") -Force
 Copy-Item -LiteralPath (Join-Path $Root "THIRD_PARTY_NOTICES.md") -Destination (Join-Path $metaInf "THIRD_PARTY_NOTICES.txt") -Force
 
-# 7. 打包（手动写 zip，保证条目分隔符是 / ，PowerShell 5 的 CreateFromDirectory 会写成 \ 导致 jar 损坏）
+# 7. 打包
 if (Test-Path -LiteralPath $Output) { Remove-Item -LiteralPath $Output -Force }
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Output) | Out-Null
-Add-Type -AssemblyName System.IO.Compression
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [System.IO.Compression.ZipFile]::Open($Output, [System.IO.Compression.ZipArchiveMode]::Create)
-try {
-    $base = (Resolve-Path -LiteralPath $Stage).Path
-    Get-ChildItem -LiteralPath $Stage -Recurse -File | ForEach-Object {
-        $rel = $_.FullName.Substring($base.Length + 1).Replace('\', '/')
-        $entry = $zip.CreateEntry($rel, [System.IO.Compression.CompressionLevel]::Optimal)
-        $es = $entry.Open()
-        $fs = [System.IO.File]::OpenRead($_.FullName)
-        try { $fs.CopyTo($es) } finally { $fs.Close(); $es.Close() }
-    }
-} finally {
-    $zip.Dispose()
-}
+[System.IO.Compression.ZipFile]::CreateFromDirectory($Stage, $Output, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 
 $f = Get-Item -LiteralPath $Output
 $h = (Get-FileHash -LiteralPath $Output -Algorithm SHA256).Hash
