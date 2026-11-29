@@ -1949,6 +1949,17 @@
     "Z:": "Z："
 };
 
+        // 设置界面「自定义文本」保存的网页覆盖译文
+        window.__lczhApplyOverrides = function () {
+            var ov = window.__lczhWebOverrides;
+            if (!ov) return;
+            for (var k in ov) {
+                if (Object.prototype.hasOwnProperty.call(ov, k)) MAP[k] = ov[k];
+            }
+        };
+        window.__lczhApplyOverrides();
+        window.__lczhMap = MAP;
+
         var UNIT = { second: '秒', minute: '分钟', hour: '小时', day: '天', month: '个月', year: '年' };
 
         var REGION = { 'Asia': '亚洲', 'Europe': '欧洲', 'North America': '北美', 'South America': '南美', 'Oceania': '大洋洲', 'Africa': '非洲', 'Middle East': '中东' };
@@ -1963,6 +1974,7 @@
             [/^Rename (.+)$/, '重命名「$1」'],
             [/^Popular in (.+) \((\d+)\)$/, function (m, r, n) { return (REGION[r] || r) + '热门 (' + n + ')'; }],
             [/^(\d+)% Off (.+?) Sale Ends in (.+)$/, function (m, p, name, time) {
+                if (window.__lczhOpts && window.__lczhOpts.promo === false) return m;
                 var t = time.replace(/(\d+)\s*d/g, '$1天').replace(/(\d+)\s*h/g, '$1小时')
                             .replace(/(\d+)\s*m/g, '$1分').replace(/(\d+)\s*s/g, '$1秒');
                 return (MAP[name] || name) + '活动 ' + p + '% 折扣，剩余 ' + t;
@@ -2000,6 +2012,7 @@
         ];
 
         function translateText(s) {
+            if (window.__lczhOpts && window.__lczhOpts.web === false) return null;
             var t = s.trim();
             if (!t || t.length > 90) return null;
             if (Object.prototype.hasOwnProperty.call(MAP, t)) return MAP[t];
@@ -2011,6 +2024,7 @@
         }
 
         function translateAttr(s, isAttr) {
+            if (window.__lczhOpts && window.__lczhOpts.web === false) return null;
             var t = (s || '').trim();
             if (!t) return null;
             if (Object.prototype.hasOwnProperty.call(MAP, t)) return MAP[t];

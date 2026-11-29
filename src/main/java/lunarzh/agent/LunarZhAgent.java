@@ -123,6 +123,23 @@ public final class LunarZhAgent {
                 continue;
             }
             try {
+                Method setConfig = bridge.getMethod("setConfig", boolean.class, boolean.class,
+                        boolean.class, boolean.class, boolean.class, double.class);
+                fontDraw.getDeclaringClass().getField("bridgeConfig").set(null, setConfig);
+                log("config method bound");
+            } catch (Throwable t) {
+                log("bind config failed: " + t);
+            }
+            try {
+                Method translate = bridge.getMethod("translate", String.class);
+                fontDraw.getDeclaringClass().getField("bridgeTranslate").set(null, translate);
+                Method reference = bridge.getMethod("reference");
+                fontDraw.getDeclaringClass().getField("bridgeReference").set(null, reference);
+                log("translate/reference bound");
+            } catch (Throwable t) {
+                log("bind translate failed: " + t);
+            }
+            try {
                 inst.retransformClasses(target);
                 hooked++;
                 log("retransformed " + target.getName() + " (bridge in " + bridge.getClassLoader() + ")");

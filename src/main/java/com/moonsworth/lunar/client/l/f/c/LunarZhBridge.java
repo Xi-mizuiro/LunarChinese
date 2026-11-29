@@ -21,8 +21,16 @@ public final class LunarZhBridge {
 
     private static final AtomicInteger COUNT = new AtomicInteger();
     private static final String LOG = System.getProperty("user.home") + "/.lunarclient/lunarzh-agent.log";
-    /** 默认关闭调试日志；需要排查时在 jvmArgs 里加 -Dlunarzh.debug=1 */
-    private static final boolean DEBUG = Boolean.getBoolean("lunarzh.debug");
+    /** 调试日志默认关闭，由模组配置或 -Dlunarzh.debug=1 控制 */
+    private static volatile boolean DEBUG = Boolean.getBoolean("lunarzh.debug");
+    /** 总开关：关闭后所有文本恢复 Lunar 原文 */
+    private static volatile boolean ENABLED = true;
+    /** 纯英文是否保留 Lunar 原版字体；关闭后所有文本走 Minecraft 字体 */
+    private static volatile boolean KEEP_ENGLISH = true;
+    /** 是否翻译回放/暂停菜单等原生英文标签 */
+    private static volatile boolean LABELS_ON = true;
+    /** 是否翻译 HUD 短标签：No target / Sprinting */
+    private static volatile boolean HUD_LABELS = true;
 
     /** 注入代码在每次绘制前传入的 CFont 实例（Genesis 加载器），只用来读字号 */
     private static volatile Object FONT;
@@ -47,6 +55,8 @@ public final class LunarZhBridge {
     private static final java.util.Map<String, String> TR_LABEL = new java.util.HashMap<String, String>();
     /** 下拉选项的值 */
     private static final java.util.Map<String, String> TR_VALUE = new java.util.HashMap<String, String>();
+    /** HUD 短标签，单独受开关控制 */
+    private static final java.util.Map<String, String> TR_HUD = new java.util.HashMap<String, String>();
     private static final java.util.Set<String> TR_LOGGED = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
 
     static {
@@ -68,6 +78,23 @@ public final class LunarZhBridge {
         putExact("LUNAR OPTIONS…", "Lunar 选项…");
         putExact("SHOW BLOOD PARTICLES", "显示血液粒子");
         putExact("NONE", "无");
+        // Replay 相关按钮（ReplayMod 的 MC 按钮和 Lunar 原生按钮都会命中）
+        putExact("REPLAY VIEWER", "回放查看");
+        putExact("REPLAY MOD", "游戏回放");
+        putExact("REPLAY SETTINGS", "回放设置");
+        putExact("START RECORDING", "开始录制");
+        putExact("STOP RECORDING", "停止录制");
+        putExact("PAUSE RECORDING", "暂停录制");
+        putExact("RESUME RECORDING", "继续录制");
+        putExact("EXIT REPLAY", "退出回放");
+        putExact("OPEN REPLAY FOLDER", "打开回放文件夹");
+        putExact("OPEN REPLAY FOLDER...", "打开回放文件夹...");
+        putExact("REPLAYS", "回放列表");
+        putExact("REPLAY", "回放");
+        putExact("RECORD", "录制");
+        putExact("RECORDING", "录制中");
+        putExact("OPEN REPLAY", "打开回放");
+        putExact("VIEW REPLAY", "查看回放");
         // Replay Viewer 按钮
         putExact("LOAD", "加载");
         putExact("RENAME", "重命名");
@@ -107,6 +134,13 @@ public final class LunarZhBridge {
         TR_VALUE.put("LINEAR INTERPOLATOR", "线性插值器");
         TR_VALUE.put("VANILLA-ISH", "原版风格");
         TR_VALUE.put("INTERPOLATOR", "插值器");
+
+        // HUD 短标签
+        TR_HUD.put("NO TARGET", "无目标");
+        TR_HUD.put("NO TARGETS", "无目标");
+        TR_HUD.put("SPRINTING", "疾跑");
+        TR_HUD.put("SNEAKING", "潜行");
+        TR_HUD.put("FLYING", "飞行");
     }
 
     private static void putExact(String en, String zh) {
@@ -114,10 +148,29 @@ public final class LunarZhBridge {
         TR_EXACT_NOSPACE.put(en.replace(" ", ""), zh);
     }
 
+    /** 由模组通过 agent 绑定的方法调用，运行时更新设置 */
+    public static void setConfig(boolean enabled, boolean keepEnglish, boolean labels,
+                                 boolean hudLabels, boolean debug, double yk) {
+        ENABLED = enabled;
+        KEEP_ENGLISH = keepEnglish;
+        LABELS_ON = labels;
+        HUD_LABELS = hudLabels;
+        DEBUG = debug;
+        YK = yk;
+        log("config: enabled=" + enabled + " keepEnglish=" + keepEnglish + " labels=" + labels
+                + " hud=" + hudLabels + " debug=" + debug + " yk=" + yk);
+    }
+
     /** 标题类文字会被 Lunar 按字距插空格（R E P L A Y ...），所以再做一次去空格匹配 */
     public static String translate(String text) {
+        if (!ENABLED) return text;
         if (text == null || text.length() == 0) return text;
         String upper = text.toUpperCase(java.util.Locale.ROOT);
+        if (HUD_LABELS) {
+            String hud = TR_HUD.get(upper);
+            if (hud != null) return hud;
+        }
+        if (!LABELS_ON) return text;
         String out = TR_EXACT.get(upper);
         if (out == null) out = TR_EXACT_NOSPACE.get(upper.replace(" ", ""));
         if (out == null) {
@@ -136,6 +189,24 @@ public final class LunarZhBridge {
             log("tr: [" + text + "] -> [" + out + "]");
         }
         return out;
+    }
+
+    /** 供设置界面的「参考」分类展示：英文原文、写死的中文、类别 */
+    public static String[] reference() {
+        java.util.TreeSet<String> out = new java.util.TreeSet<String>();
+        for (java.util.Map.Entry<String, String> e : TR_EXACT.entrySet()) {
+            out.add(e.getKey() + "\t" + e.getValue() + "\t原生标签");
+        }
+        for (java.util.Map.Entry<String, String> e : TR_LABEL.entrySet()) {
+            out.add(e.getKey() + "\t" + e.getValue() + "\t设置项");
+        }
+        for (java.util.Map.Entry<String, String> e : TR_VALUE.entrySet()) {
+            out.add(e.getKey() + "\t" + e.getValue() + "\t下拉值");
+        }
+        for (java.util.Map.Entry<String, String> e : TR_HUD.entrySet()) {
+            out.add(e.getKey() + "\t" + e.getValue() + "\tHUD");
+        }
+        return out.toArray(new String[0]);
     }
 
     /** 外部微调表：~/.lunarclient/lunarzh-nudge.txt，每行「标签=数值」，无需重新打包 */
@@ -245,7 +316,9 @@ public final class LunarZhBridge {
     }
 
     public static boolean hasCjk(String text) {
-        if (text == null) return false;
+        if (!ENABLED) return false;
+        if (text == null || text.length() == 0) return false;
+        if (!KEEP_ENGLISH) return true;
         for (int i = 0; i < text.length(); i++) {
             if (text.charAt(i) >= 0x100) return true;
         }

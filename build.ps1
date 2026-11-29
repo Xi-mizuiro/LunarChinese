@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-if (-not $JdkHome) { throw "请用 -JdkHome 指定 JDK 8 目录，或先设置 JAVA_HOME。" }
+if (-not $JdkHome) { throw "请用 -JdkHome 指定 JDK 8 或更高版本目录，或先设置 JAVA_HOME。" }
 if (-not $ForgeJar) { $ForgeJar = Join-Path $env:USERPROFILE ".lunarclient\offline\multiver\Forge_v1_8.jar" }
 if (-not $AsmJar) { $AsmJar = Join-Path $Root "libs\asm-9.7.1.jar" }
 if (-not $GsonJar) { $GsonJar = Join-Path $Root "libs\gson-2.8.9.jar" }
@@ -38,7 +38,7 @@ if ($LASTEXITCODE -ne 0) { throw "stubs 编译失败" }
 
 # 2. 编译模组和 agent
 $srcFiles = (Get-ChildItem -Path (Join-Path $Root "src\main\java") -Recurse -Filter *.java).FullName
-$cp = "$ForgeJar;$AsmJar;$GsonJar;$StubOut"
+$cp = "$StubOut;$ForgeJar;$AsmJar;$GsonJar"
 & $javac -encoding UTF-8 -source 8 -target 8 -proc:none -cp $cp -sourcepath (Join-Path $Root "src\main\java") -d $ClassOut $srcFiles
 if ($LASTEXITCODE -ne 0) { throw "源码编译失败" }
 
@@ -59,7 +59,7 @@ Copy-Item -Path (Join-Path $AsmTmp "org") -Destination (Join-Path $Stage "org") 
 
 # 6. 元数据
 $mcmod = @'
-[{"modid":"lunarzh","name":"LunarChinese","description":"Native Simplified Chinese localization for Lunar Client 1.8.9 (language table injection, web UI translation and CFont replacement).","version":"2.1.1","mcversion":"1.8.9","authorList":["Trusler, Xi_mizuiro"],"credits":"Trusler / Xi_mizuiro (XXXi)","clientSideOnly":true}]
+[{"modid":"lunarzh","name":"LunarChinese","description":"Native Simplified Chinese localization for Lunar Client 1.8.9 (language table injection, web UI translation and CFont replacement).","version":"3.0.0","mcversion":"1.8.9","authorList":["Trusler, Xi_mizuiro"],"credits":"Trusler / Xi_mizuiro (XXXi)","clientSideOnly":true}]
 '@
 [IO.File]::WriteAllText((Join-Path $Stage "mcmod.info"), $mcmod, (New-Object System.Text.UTF8Encoding($false)))
 

@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
@@ -30,15 +32,13 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * 把中文语言表直接写进 Lunar 语言管理器的 JsonObject（内存注入），
  * 不依赖 lunar-lang.jar，也不依赖写死的混淆类名——运行时扫描 lunar.jar 的常量池自动定位。
  */
-@Mod(modid = "lunarzh", name = "Lunar Chinese", version = "2.1.1", clientSideOnly = true, acceptableRemoteVersions = "*")
+@Mod(modid = "lunarzh", name = "Lunar Chinese", version = "3.0.0", clientSideOnly = true, acceptableRemoteVersions = "*", guiFactory = "lunarzh.LunarZhGuiFactory")
 public class LunarZhMod {
 
     private static final String LANG_TOKEN = "lang/lunar/";
     /** 旧 CJK 图集补丁（GL ERROR 1281 刷屏），agent 路线生效后关闭 */
     private static final boolean ENABLE_OLD_ATLAS = false;
     private static final String AGENT_PROP = "lunarzh.agent.active";
-    /** 默认关闭调试日志；需要排查时在 jvmArgs 里加 -Dlunarzh.debug=1 */
-    private static final boolean DEBUG = Boolean.getBoolean("lunarzh.debug");
 
     private JsonObject chinese;
     private boolean injected;
@@ -143,6 +143,8 @@ public class LunarZhMod {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         INSTANCE = this;
+        LunarZhConfig.load();
+        lastEnabled = LunarZhConfig.enabled;
         try (InputStream in = getClass().getResourceAsStream("/lunarzh/zh_CN.json")) {
             if (in == null) {
                 log("resource missing");
@@ -352,18 +354,22 @@ public class LunarZhMod {
                 boolean isNew = bid != lastBrowserId;
                 if (isNew) lastBrowserId = bid;
                 String r = evalString(browser, INJECT_JS);
+                evalString(browser, "window.__lczhOpts={web:" + LunarZhConfig.webI18n
+                        + ",promo:" + LunarZhConfig.promo + "};");
+                evalString(browser, "window.__lczhWebOverrides="
+                        + LunarZhTextCatalog.webOverridesJson() + ";");
                 String lz = localizeJs();
-                if (lz != null) {
+                if (lz != null && LunarZhConfig.webI18n) {
                     String zr = evalString(browser, lz);
                     if (zr != null && !zr.startsWith("already")) log("i18n " + bid + " => " + zr);
                 }
                 if (r != null && ("ok".equals(r) || "already".equals(r))) {
-                    if (DEBUG && (isNew || "ok".equals(r))) {
+                    if (LunarZhConfig.debug && (isNew || "ok".equals(r))) {
                         log("browser " + bid + " screen=" + screen + " inject=" + r
                                 + " diag=" + evalString(browser, DIAG_JS));
                     }
                     // 只在显式开启调试时 dump DOM，避免把界面文本/账号信息写进日志
-                    if (DEBUG) {
+                    if (LunarZhConfig.debug) {
                         try {
                             String dom = evalString(browser, DOM_JS);
                             String hash = dom != null && dom.startsWith("hash=") ? dom.substring(5, dom.indexOf('|')) : "";
@@ -376,7 +382,7 @@ public class LunarZhMod {
                         }
                     }
                     jsInjected = true;
-                } else if (isNew && DEBUG) {
+                } else if (isNew && LunarZhConfig.debug) {
                     log("browser " + bid + " screen=" + screen + " => " + r);
                 }
                 first = false;
@@ -431,7 +437,116 @@ public class LunarZhMod {
      * 暂停菜单的「Lunar Options...」是 Lunar 写死在 GuiButton 标题里的，语言表和字体桥接都碰不到。
      * 这里在当前屏幕的按钮列表里只替换标题完全等于该英文的按钮，不碰任何其它控件。
      */
+    /** 在暂停菜单加一个“LunarChinese 设置”按钮，方便直接打开配置界面 */
+    private void tickConfigButton() {
+        Object screen = mcCurrentScreen();
+        if (screen == null) {
+            configButtonScreen = null;
+            return;
+        }
+        if (screen == configButtonScreen) {
+            return;
+        }
+        configButtonScreen = screen;
+        String screenClass = screen.getClass().getName();
+        if (screenClass.startsWith("lunarzh.")) {
+            return;
+        }
+        try {
+            java.util.List list = findButtonList(screen);
+            if (list == null) {
+                return;
+            }
+            boolean pause = false;
+            boolean hasConfig = false;
+            for (Object button : list) {
+                if (button == null) continue;
+                if (readInt(button, "field_146127_k") == CONFIG_BUTTON_ID) hasConfig = true;
+                String text = readString(button);
+                if (text != null && (text.contains("保存并退回") || text.contains("Save and Quit")
+                        || text.contains("Back to Game") || text.contains("回到游戏"))) {
+                    pause = true;
+                }
+            }
+            boolean options = screenClass.contains("GuiOptions");
+            if ((!pause && !options) || hasConfig) {
+                return;
+            }
+            int height = readInt(screen, "field_146295_m");
+            if (height < 40) height = 240;
+            Class<?> btn = Class.forName("net.minecraft.client.gui.GuiButton", false, getClass().getClassLoader());
+            Object b = btn.getConstructor(int.class, int.class, int.class, int.class, int.class, String.class)
+                    .newInstance(CONFIG_BUTTON_ID, 10, height - 30, 160, 20, "LunarChinese 设置");
+            list.add(b);
+            log("config button added");
+        } catch (Throwable t) {
+            log("config button failed: " + t);
+        }
+    }
+
+    @SubscribeEvent
+    public void onGuiAction(GuiScreenEvent.ActionPerformedEvent.Pre event) {
+        try {
+            Object button = event.getClass().getField("button").get(event);
+            if (button == null || readInt(button, "field_146127_k") != CONFIG_BUTTON_ID) {
+                return;
+            }
+            Object screen = event.getClass().getField("gui").get(event);
+            Minecraft.func_71410_x().func_147108_a(new LunarZhConfigGui((GuiScreen) screen));
+        } catch (Throwable t) {
+            log("open config failed: " + t);
+        }
+    }
+
+    private static java.util.List findButtonList(Object screen) {
+        Class<?> k = screen.getClass();
+        while (k != null && k != Object.class) {
+            for (Field f : k.getDeclaredFields()) {
+                if (!java.util.List.class.isAssignableFrom(f.getType())) continue;
+                try {
+                    f.setAccessible(true);
+                    Object v = f.get(screen);
+                    if (v instanceof java.util.List) return (java.util.List) v;
+                } catch (Throwable ignored) {
+                }
+            }
+            k = k.getSuperclass();
+        }
+        return null;
+    }
+
+    private static int readInt(Object o, String name) {
+        Class<?> k = o.getClass();
+        while (k != null && k != Object.class) {
+            try {
+                Field f = k.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.getInt(o);
+            } catch (Throwable ignored) {
+            }
+            k = k.getSuperclass();
+        }
+        return -1;
+    }
+
+    private static String readString(Object button) {
+        Class<?> k = button.getClass();
+        while (k != null && k != Object.class) {
+            for (Field f : k.getDeclaredFields()) {
+                if (f.getType() != String.class) continue;
+                try {
+                    f.setAccessible(true);
+                    return (String) f.get(button);
+                } catch (Throwable ignored) {
+                }
+            }
+            k = k.getSuperclass();
+        }
+        return null;
+    }
+
     private void fixLunarOptionsButton() {
+        if (!LunarZhConfig.enabled) return;
         Object screen = mcCurrentScreen();
         if (screen == null || screen == buttonFixScreen) return;
         buttonFixScreen = screen;
@@ -464,12 +579,11 @@ public class LunarZhMod {
                                 } catch (Throwable ignored) {
                                 }
                                 Object text = f.get(button);
-                                if ("Lunar Options...".equals(text)) {
-                                    f.set(button, "Lunar 选项...");
-                                } else if ("Lunar Options".equals(text)) {
-                                    f.set(button, "Lunar 选项");
-                                } else if ("Lunar Options…".equals(text)) {
-                                    f.set(button, "Lunar 选项…");
+                                if (text instanceof String) {
+                                    String translated = translateNative((String) text);
+                                    if (translated != null && !translated.equals(text)) {
+                                        f.set(button, translated);
+                                    }
                                 }
                             }
                             buttonClass = buttonClass.getSuperclass();
@@ -480,6 +594,33 @@ public class LunarZhMod {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /** MC GuiButton 的文字不走 Lunar CFont，只能在这里直接替换 */
+    private static String translateNative(String text) {
+        if (text == null || text.isEmpty()) {
+            return null;
+        }
+        Method m = bridgeTranslate;
+        if (m != null) {
+            try {
+                Object r = m.invoke(null, text);
+                if (r instanceof String) {
+                    return (String) r;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if ("Lunar Options...".equals(text)) return "Lunar 选项...";
+        if ("Lunar Options".equals(text)) return "Lunar 选项";
+        if ("Lunar Options\u2026".equals(text)) return "Lunar 选项\u2026";
+        if ("Replay Viewer".equals(text)) return "回放查看";
+        if ("Start Recording".equals(text)) return "开始录制";
+        if ("Stop Recording".equals(text)) return "停止录制";
+        if ("Replay Settings".equals(text)) return "回放设置";
+        if ("Replay Mod".equals(text)) return "游戏回放";
+        if ("Exit Replay".equals(text)) return "退出回放";
+        return null;
     }
 
     /** 收集当前可见屏幕持有的 Browser：当前 Screen 的字段图 + OSR 单例（类名按常量池 token 动态定位） */
@@ -687,6 +828,22 @@ public class LunarZhMod {
 
     /** 供 ASM 注入的静态入口：Lunar 的 b.a(d,String,double,double,int,boolean) 直接转到这里 */
     private static LunarZhMod INSTANCE;
+    /** 由 agent 绑定到 LunarZhBridge.setConfig，用于把设置推给注入到 Lunar 类加载器的桥接类 */
+    public static volatile Method bridgeConfig;
+    /** 由 agent 绑定到 LunarZhBridge.translate，用于翻译 MC GuiButton 的原生标签 */
+    public static volatile Method bridgeTranslate;
+    /** 由 agent 绑定到 LunarZhBridge.reference，用于设置界面的参考分类 */
+    public static volatile Method bridgeReference;
+    /** 暂停菜单里的设置按钮 id，避开原版按钮 */
+    private static final int CONFIG_BUTTON_ID = 0x4C5A;
+    private Object configButtonScreen;
+    /** 每个 JsonObject 的中文注入前快照，关闭总开关时恢复英文 */
+    private final Map<Field, JsonObject> englishSnapshots =
+            new java.util.IdentityHashMap<Field, JsonObject>();
+    private boolean lastEnabled = true;
+    private boolean openKeyDown;
+    /** 自定义译文保存后，短时间内高频尝试重新注入网页 UI */
+    private static volatile int webForceTicks;
 
     private Object mcFrCache;
     private java.lang.reflect.Method mcDrawMethod;
@@ -716,6 +873,9 @@ public class LunarZhMod {
             if (s == null || s.isEmpty()) return 0f;
             String text = normalizeTracked(s);
             if (text.isEmpty()) return 0f;
+            if (LunarZhFont.active() && LunarZhFont.canRender(text)) {
+                return LunarZhFont.width(text);
+            }
             fr = mcFontRenderer();
             if (fr == null) return text.length() * 6f;
             base = getUnicode(fr);
@@ -742,10 +902,13 @@ public class LunarZhMod {
             int alpha = (color >>> 24) & 0xFF;
             if (alpha == 0) alpha = 0xFF;
             if (alpha < 24) return 0f;                 // 几乎透明的元素（背景占位）不画
-            fr = mcFontRenderer();
-            if (fr == null) return 0f;
             String text = normalizeTracked(s);
             if (text.isEmpty()) return 0f;
+            if (LunarZhFont.active() && LunarZhFont.canRender(text)) {
+                return LunarZhFont.draw(text, x, y, color, shadow);
+            }
+            fr = mcFontRenderer();
+            if (fr == null) return 0f;
             baseUni = getUnicode(fr);
             if (!mcUniLogged) {
                 mcUniLogged = true;
@@ -757,7 +920,7 @@ public class LunarZhMod {
             if (shadow) drawMixed(fr, text, px + 1, py + 1, (rgb & 0xFEFEFE) >>> 1, baseUni);
             float w = drawMixed(fr, text, px, py, rgb, baseUni);
             setUnicode(fr, baseUni);                    // 恢复游戏原本的 unicode 状态，避免和材质包字体来回切换
-            if (!mcFontLogged) { mcFontLogged = true; if (DEBUG) log("mcfont draw ok: " + text); }
+            if (!mcFontLogged) { mcFontLogged = true; if (LunarZhConfig.debug) log("mcfont draw ok: " + text); }
             return w;
         } catch (Throwable t) {
             if (fr != null) setUnicode(fr, baseUni);
@@ -1098,9 +1261,28 @@ public class LunarZhMod {
     }
 
     @SubscribeEvent
-    public void onTick(TickEvent.ClientTickEvent event) {        if (event.phase != TickEvent.Phase.END) return;
+    public void onTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         fixLunarOptionsButton();
+        tickConfigButton();
+        handleOpenKey();
         ticks++;
+        if (ticks % 20 == 0) LunarZhConfig.tick();
+        if (LunarZhConfig.enabled != lastEnabled) {
+            lastEnabled = LunarZhConfig.enabled;
+            if (!lastEnabled) {
+                restoreEnglish();
+            } else {
+                injected = false;
+                stableChecks = 0;
+                log("translation enabled");
+            }
+        }
+        if (!LunarZhConfig.enabled) return;
+        if (webForceTicks > 0 && ticks % 10 == 0) {
+            webForceTicks -= 10;
+            injectFontIntoWebUi();
+        }
         if (ticks % 20 != 0) return;
         if (discoveryFailed && ticks > 20 * 60) return;
         if (manager != null && injected && ticks % 100 == 0) {
@@ -1121,6 +1303,30 @@ public class LunarZhMod {
             }
         } catch (Throwable t) {
             if (!injected) log("retry: " + t);
+        }
+    }
+
+    /** 主菜单/任意界面按快捷键打开设置 */
+    private void handleOpenKey() {
+        int key = LunarZhConfig.openKey;
+        if (key <= 0) {
+            openKeyDown = false;
+            return;
+        }
+        boolean down;
+        try {
+            down = org.lwjgl.input.Keyboard.isKeyDown(key);
+        } catch (Throwable t) {
+            return;
+        }
+        if (down && !openKeyDown) {
+            openKeyDown = true;
+            Object screen = mcCurrentScreen();
+            if (screen == null || !screen.getClass().getName().startsWith("lunarzh.")) {
+                Minecraft.func_71410_x().func_147108_a(new LunarZhConfigGui((GuiScreen) screen));
+            }
+        } else if (!down) {
+            openKeyDown = false;
         }
     }
 
@@ -1162,7 +1368,7 @@ public class LunarZhMod {
         }
     }
 
-    private static File locateLunarJar() {
+    static File locateLunarJar() {
         String cp = System.getProperty("java.class.path");
         if (cp != null) {
             for (String part : cp.split(File.pathSeparator)) {
@@ -1293,11 +1499,129 @@ public class LunarZhMod {
         for (Field f : jsonFields) {
             JsonObject obj = (JsonObject) f.get(manager);
             if (obj == null) continue;
-            if (isChinese(obj)) continue;
-            merge(obj, new JsonParser().parse(chinese.toString()).getAsJsonObject());
-            touched = true;
+            if (!isChinese(obj) && !englishSnapshots.containsKey(f)) {
+                // 注入前先保存英文原文，关闭总开关时能原样恢复
+                englishSnapshots.put(f, obj.deepCopy());
+                LunarZhTextCatalog.setEnglishSnapshot(obj);
+            }
+            if (!isChinese(obj)) {
+                merge(obj, new JsonParser().parse(chinese.toString()).getAsJsonObject());
+                touched = true;
+            }
+            LunarZhTextCatalog.applyOverrides(obj);
         }
         return touched || allChinese();
+    }
+
+    /** 总开关关闭：把英文原文写回语言管理器，保留对象引用，界面下帧即恢复 */
+    private void restoreEnglish() {
+        if (manager != null) {
+            for (Map.Entry<Field, JsonObject> e : englishSnapshots.entrySet()) {
+                try {
+                    JsonObject cur = (JsonObject) e.getKey().get(manager);
+                    if (cur != null) {
+                        copyStrings(cur, e.getValue());
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        injected = false;
+        stableChecks = 0;
+        log("translation disabled, English restored");
+    }
+
+    private static void copyStrings(JsonObject dst, JsonObject src) {
+        for (Map.Entry<String, JsonElement> e : src.entrySet()) {
+            JsonElement v = e.getValue();
+            if (v.isJsonObject()) {
+                JsonElement d = dst.get(e.getKey());
+                if (d != null && d.isJsonObject()) {
+                    copyStrings(d.getAsJsonObject(), v.getAsJsonObject());
+                }
+            } else if (v.isJsonPrimitive()) {
+                dst.add(e.getKey(), v);
+            }
+        }
+    }
+
+    /** 自定义文本修改后立即写回语言表 */
+    public static void applyOverridesNow() {
+        LunarZhMod inst = INSTANCE;
+        if (inst == null || inst.manager == null || !LunarZhConfig.enabled) {
+            return;
+        }
+        for (Field f : inst.jsonFields) {
+            try {
+                JsonObject obj = (JsonObject) f.get(inst.manager);
+                if (obj != null) {
+                    LunarZhTextCatalog.applyOverrides(obj);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        log("text overrides applied");
+    }
+
+    /** 网页 UI 译文覆盖：把最新的覆盖表推给已经打开的浏览器 */
+    public static void refreshWebOverrides() {
+        LunarZhMod inst = INSTANCE;
+        if (inst == null || !LunarZhConfig.enabled) {
+            return;
+        }
+        try {
+            String json = LunarZhTextCatalog.webOverridesJson();
+            for (Object browser : inst.findBrowsers()) {
+                inst.evalString(browser, "window.__lczhWebOverrides=" + json
+                        + ";if(window.__lczhApplyOverrides)window.__lczhApplyOverrides();");
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 自定义译文保存后让网页 UI 立即重新加载：
+     * 页面会重新从语言管理器读取最新译文，随后注入循环会重新跑 i18n.js 和覆盖表。
+     * 游戏内的 CFont 界面在下一次打开对应界面时生效。
+     */
+    public static void refreshLanguageUi() {
+        LunarZhMod inst = INSTANCE;
+        if (inst == null || !LunarZhConfig.enabled) {
+            return;
+        }
+        int reloaded = 0;
+        try {
+            for (Object browser : inst.findBrowsers()) {
+                try {
+                    browser.getClass().getMethod("reload").invoke(browser);
+                    reloaded++;
+                } catch (Throwable t) {
+                    log("browser reload failed: " + t);
+                }
+            }
+            if (reloaded > 0) {
+                inst.jsInjected = false;
+                inst.lastBrowserId = 0;
+                inst.lastScreenLogged = null;
+                webForceTicks = 60;
+                log("language ui reloaded (" + reloaded + " browser)");
+            }
+        } catch (Throwable t) {
+            log("language ui reload failed: " + t);
+        }
+    }
+
+    public static String[] referenceLines() {
+        Method m = bridgeReference;
+        if (m == null) {
+            return new String[0];
+        }
+        try {
+            Object r = m.invoke(null);
+            return r instanceof String[] ? (String[]) r : new String[0];
+        } catch (Throwable t) {
+            return new String[0];
+        }
     }
 
     private boolean stillChinese() {
@@ -1377,7 +1701,7 @@ public class LunarZhMod {
         return false;
     }
 
-    private static void log(String msg) {
+    static void log(String msg) {
         System.out.println("[LunarZh] " + msg);
     }
 
