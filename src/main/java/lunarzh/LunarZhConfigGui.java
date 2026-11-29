@@ -25,6 +25,7 @@ public class LunarZhConfigGui extends GuiScreen {
     private GuiButton bDebug;
     private GuiButton bText;
     private GuiButton bFont;
+    private GuiButton bLang;
     private int ykIndex = 2;
     private int keyIndex = 0;
     private boolean compact;
@@ -44,14 +45,14 @@ public class LunarZhConfigGui extends GuiScreen {
         compact = height < 350;
         int btnW = compact ? 150 : 220;
         int rowH = 21;
-        int rows = compact ? 6 : 11;
-        int startY = compact ? height / 2 - 90 : height / 2 - 128;
+        int rows = compact ? 6 : 12;
+        int startY = compact ? height / 2 - 96 : height / 2 - 138;
         titleY = startY - 24;
         int x0 = compact ? cx - btnW - 4 : cx - btnW / 2;
         int x1 = compact ? cx + 4 : x0;
-        int[] xs = new int[11];
-        int[] ys = new int[11];
-        for (int i = 0; i < 11; i++) {
+        int[] xs = new int[12];
+        int[] ys = new int[12];
+        for (int i = 0; i < 12; i++) {
             int col = compact ? (i < rows ? 0 : 1) : 0;
             int row = compact && i >= rows ? i - rows : i;
             xs[i] = col == 0 ? x0 : x1;
@@ -68,6 +69,7 @@ public class LunarZhConfigGui extends GuiScreen {
         bDebug = new GuiButton(9, xs[8], ys[8], btnW, 20, "");
         bText = new GuiButton(10, xs[9], ys[9], btnW, 20, "");
         bFont = new GuiButton(11, xs[10], ys[10], btnW, 20, "");
+        bLang = new GuiButton(12, xs[11], ys[11], btnW, 20, "");
         field_146292_n.add(bEnabled);
         field_146292_n.add(bWeb);
         field_146292_n.add(bPromo);
@@ -79,7 +81,8 @@ public class LunarZhConfigGui extends GuiScreen {
         field_146292_n.add(bDebug);
         field_146292_n.add(bText);
         field_146292_n.add(bFont);
-        int bottom = compact ? startY + rows * rowH + 6 : startY + 11 * rowH + 4;
+        field_146292_n.add(bLang);
+        int bottom = compact ? startY + rows * rowH + 6 : startY + 12 * rowH + 4;
         field_146292_n.add(new GuiButton(20, cx - 104, bottom, 100, 20, "恢复默认"));
         field_146292_n.add(new GuiButton(21, cx + 4, bottom, 100, 20, "完成"));
         refresh();
@@ -101,6 +104,7 @@ public class LunarZhConfigGui extends GuiScreen {
             fontName = fontName.substring(0, 21) + "...";
         }
         bFont.field_146126_j = "字体: " + fontName;
+        bLang.field_146126_j = "语言文件...";
     }
 
     private static String label(String name, boolean on) {
@@ -166,6 +170,9 @@ public class LunarZhConfigGui extends GuiScreen {
                 return;
             case 11:
                 field_146297_k.func_147108_a(new LunarZhFontGui(this));
+                return;
+            case 12:
+                field_146297_k.func_147108_a(new LunarZhLangFileGui(this));
                 return;
             case 20:
                 LunarZhConfig.reset();

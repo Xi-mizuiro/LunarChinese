@@ -130,7 +130,8 @@ public class LunarZhTextGui extends GuiScreen {
                 Gui.func_73734_a(left, y, right, y + rowHeight - 1, 0x30FFFFFF);
             }
             LunarZhTextCatalog.Entry e = list.get(i);
-            int color = e.overridden ? 0xFFD060 : 0xFFFFFF;
+            boolean changed = e.overridden || e.fileOverride;
+            int color = changed ? 0xFFD060 : 0xFFFFFF;
             String tag;
             if (e.reference) {
                 tag = "参考";
@@ -143,7 +144,8 @@ public class LunarZhTextGui extends GuiScreen {
             String en = e.en.isEmpty() ? e.path : e.en;
             fr.func_78276_b(fit(fr, en, right - left - tagW - 12), left + 4, y + 3, 0xA0A0A0);
             fr.func_78276_b(tag, right - tagW + 4, y + 3, e.reference ? 0x70A0FF : 0x707070);
-            String zh = (e.overridden ? "[自定] " : "") + (e.zh.isEmpty() ? "（空）" : e.zh);
+            String prefix = e.overridden ? "[自定] " : (e.fileOverride ? "[文件] " : "");
+            String zh = prefix + (e.zh.isEmpty() ? "（空）" : e.zh);
             fr.func_78276_b(fit(fr, zh, right - left - 8), left + 4, y + 13, color);
         }
         int maxPage = Math.max(1, (visible.size() + PAGE_SIZE - 1) / PAGE_SIZE);
@@ -151,7 +153,7 @@ public class LunarZhTextGui extends GuiScreen {
                 field_146294_l / 2, field_146295_m - 44, 0xA0A0A0);
         String hint = categories.get(categoryIndex).equals(LunarZhTextCatalog.REFERENCE_CATEGORY)
                 ? "参考分类是内置写死的标签，只用于对照，不能修改"
-                : "点击条目编辑中文；支持直接 Ctrl+V 粘贴";
+                : "点击条目编辑；语言文件 config/lunarzh.lang 可在「设置 - 语言文件」里重载";
         func_73732_a(fr, hint, field_146294_l / 2, field_146295_m - 57, 0x808080);
         super.func_73863_a(mouseX, mouseY, partialTicks);
     }

@@ -1,8 +1,13 @@
 package lunarzh;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -11,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -31,19 +37,22 @@ public final class LunarZhTextCatalog {
         public final String zh;
         public final boolean reference;
         public final boolean overridden;
+        public final boolean fileOverride;
 
-        Entry(String path, String en, String zh, boolean reference, boolean overridden) {
+        Entry(String path, String en, String zh, boolean reference, boolean overridden, boolean fileOverride) {
             this.path = path;
             this.en = en == null ? "" : en;
             this.zh = zh == null ? "" : zh;
             this.reference = reference;
             this.overridden = overridden;
+            this.fileOverride = fileOverride;
         }
     }
 
     public static final String WEB_CATEGORY = "web";
     public static final String REFERENCE_CATEGORY = "ref";
     private static final String WEB_PREFIX = "web::";
+    private static final String LANG_WEB_PREFIX = "web|";
 
     private static final Map<String, String> CATEGORY_NAMES = new LinkedHashMap<String, String>();
     private static final List<String> CATEGORY_ORDER = new ArrayList<String>();
@@ -52,8 +61,10 @@ public final class LunarZhTextCatalog {
     private static final Map<String, String> FLAT_ZH = new HashMap<String, String>();
     private static final Map<String, String> FLAT_EN = new HashMap<String, String>();
     private static final Map<String, String> OVERRIDES = new LinkedHashMap<String, String>();
+    private static final Map<String, String> LANGUAGE_FILE = new LinkedHashMap<String, String>();
     private static final Map<String, String> WEB_MAP = new LinkedHashMap<String, String>();
     private static final Map<String, String> WEB_OVERRIDES = new LinkedHashMap<String, String>();
+    private static final Map<String, String> WEB_FILE = new LinkedHashMap<String, String>();
     private static final Map<String, List<Entry>> CACHE = new HashMap<String, List<Entry>>();
     private static List<Entry> searchCache;
     private static String searchQuery = "";
@@ -106,6 +117,7 @@ public final class LunarZhTextCatalog {
         loadOverrides();
         loadEnglish();
         loadWebMap();
+        loadLanguageFile();
         buildCategories();
     }
 
@@ -231,10 +243,258 @@ public final class LunarZhTextCatalog {
         return sb.toString();
     }
 
-    /** 网页覆盖表，供注入脚本使用 */
+    /**
+     * 可编辑语言文件：config/lunarzh.lang
+     * 语言表条目写成 key=中文，网页 UI 条目写成 web|English=中文。
+     * 文件中与内置译文不同的条目会作为覆盖生效；文件不存在时自动生成完整语料库。
+     */
+    public static File languageFile() {
+        try {
+            File dir = new File(net.minecraft.client.Minecraft.func_71410_x().field_71412_D, "config");
+            return new File(dir, "lunarzh.lang");
+        } catch (Throwable t) {
+            return new File(System.getProperty("user.home"), ".lunarclient/lunarzh.lang");
+        }
+    }
+
+    private static void loadLanguageFile() {
+        File f = languageFile();
+        if (!f.isFile()) {
+            // 首次启动：释放完整中文语料库
+            exportLanguageFile(false);
+            return;
+        }
+        try {
+            BufferedReader r = new BufferedReader(new InputStreamReader(
+                    new FileInputStream(f), StandardCharsets.UTF_8));
+            try {
+                String line;
+                boolean first = true;
+                while ((line = r.readLine()) != null) {
+                    if (first) {
+                        first = false;
+                        if (line.length() > 0 && line.charAt(0) == '\ufeff') {
+                            line = line.substring(1);
+                        }
+                    }
+                    String trimmed = line.trim();
+                    if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                        continue;
+                    }
+                    int eq = indexOfUnescapedEquals(line);
+                    if (eq <= 0) {
+                        continue;
+                    }
+                    String keyPart = line.substring(0, eq);
+                    String rawValue = line.substring(eq + 1);
+                    // 支持 key = value 的写法，同时保留译文本身以空格开头的情况
+                    if (keyPart.endsWith(" ") && rawValue.startsWith(" ")) {
+                        rawValue = rawValue.substring(1);
+                    }
+                    String rawKey = keyPart.trim();
+                    if (rawKey.startsWith(LANG_WEB_PREFIX)) {
+                        String key = unescapeLang(rawKey.substring(LANG_WEB_PREFIX.length()));
+                        String value = unescapeLang(rawValue);
+                        if (!value.equals(WEB_MAP.get(key))) {
+                            WEB_FILE.put(key, value);
+                        }
+                    } else {
+                        String key = unescapeLang(rawKey);
+                        String value = unescapeLang(rawValue);
+                        if (!value.equals(FLAT_ZH.get(key))) {
+                            LANGUAGE_FILE.put(key, value);
+                        }
+                    }
+                }
+            } finally {
+                r.close();
+            }
+            LunarZhMod.log("language file loaded: lang=" + LANGUAGE_FILE.size()
+                    + " web=" + WEB_FILE.size());
+        } catch (Throwable t) {
+            LunarZhMod.log("language file load failed: " + t);
+        }
+    }
+
+    /** 导出当前生效的完整中文语料库；backup=true 时先把旧文件备份为 .bak */
+    public static boolean exportLanguageFile(boolean backup) {
+        try {
+            File f = languageFile();
+            File dir = f.getParentFile();
+            if (dir != null && !dir.isDirectory() && !dir.mkdirs()) {
+                return false;
+            }
+            if (backup && f.isFile()) {
+                File bak = new File(f.getPath() + ".bak");
+                copyFile(f, bak);
+            }
+            TreeMap<String, String> lang = new TreeMap<String, String>();
+            lang.putAll(FLAT_ZH);
+            lang.putAll(LANGUAGE_FILE);
+            lang.putAll(OVERRIDES);
+            TreeMap<String, String> web = new TreeMap<String, String>();
+            web.putAll(WEB_MAP);
+            web.putAll(WEB_FILE);
+            web.putAll(WEB_OVERRIDES);
+            BufferedWriter w = new BufferedWriter(new OutputStreamWriter(
+                    new FileOutputStream(f), StandardCharsets.UTF_8));
+            try {
+                w.write("# LunarChinese 语言文件");
+                w.write("\n");
+                w.write("# 语言表：key=中文");
+                w.write("\n");
+                w.write("# 网页 UI：web|English=中文");
+                w.write("\n");
+                w.write("# 以 # 开头为注释；换行/制表符/反斜杠/等号请写成 \\n \\t \\\\ \\=");
+                w.write("\n");
+                w.write("# 修改后重启游戏，或在「设置 - 语言文件」里点「重新加载」");
+                w.write("\n");
+                w.write("# 本文件共 " + lang.size() + " 条语言表译文、" + web.size() + " 条网页译文");
+                w.write("\n\n");
+                w.write("# ===== 语言表 =====\n");
+                for (Map.Entry<String, String> e : lang.entrySet()) {
+                    w.write(escapeLang(e.getKey()));
+                    w.write('=');
+                    w.write(escapeLang(e.getValue()));
+                    w.write('\n');
+                }
+                w.write("\n# ===== 网页 UI =====\n");
+                for (Map.Entry<String, String> e : web.entrySet()) {
+                    w.write(LANG_WEB_PREFIX);
+                    w.write(escapeLang(e.getKey()));
+                    w.write('=');
+                    w.write(escapeLang(e.getValue()));
+                    w.write('\n');
+                }
+            } finally {
+                w.close();
+            }
+            LunarZhMod.log("language file exported: " + f.getAbsolutePath()
+                    + " lang=" + lang.size() + " web=" + web.size());
+            return true;
+        } catch (Throwable t) {
+            LunarZhMod.log("language file export failed: " + t);
+            return false;
+        }
+    }
+
+    /** 重新读取 config/lunarzh.lang 并立即应用 */
+    public static int reloadLanguageFile() {
+        ensureLoaded();
+        LANGUAGE_FILE.clear();
+        WEB_FILE.clear();
+        loadLanguageFile();
+        CACHE.clear();
+        searchCache = null;
+        searchQuery = "";
+        LunarZhMod.applyOverridesNow();
+        LunarZhMod.refreshWebOverrides();
+        LunarZhMod.refreshLanguageUi();
+        return LANGUAGE_FILE.size() + WEB_FILE.size();
+    }
+
+    public static int languageFileOverrideCount() {
+        ensureLoaded();
+        return LANGUAGE_FILE.size() + WEB_FILE.size();
+    }
+
+    public static int languageEntryCount() {
+        ensureLoaded();
+        return FLAT_ZH.size();
+    }
+
+    public static int webEntryCount() {
+        ensureLoaded();
+        return WEB_MAP.size();
+    }
+
+    public static boolean hasFileOverride(String path) {
+        ensureLoaded();
+        if (path != null && path.startsWith(WEB_PREFIX)) {
+            return WEB_FILE.containsKey(path.substring(WEB_PREFIX.length()));
+        }
+        return LANGUAGE_FILE.containsKey(path);
+    }
+
+    private static void copyFile(File src, File dst) throws java.io.IOException {
+        java.io.FileInputStream in = new java.io.FileInputStream(src);
+        try {
+            java.io.FileOutputStream out = new java.io.FileOutputStream(dst);
+            try {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+            } finally {
+                out.close();
+            }
+        } finally {
+            in.close();
+        }
+    }
+
+    private static String escapeLang(String s) {
+        if (s == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\') sb.append("\\\\");
+            else if (c == '\n') sb.append("\\n");
+            else if (c == '\r') sb.append("\\r");
+            else if (c == '\t') sb.append("\\t");
+            else if (c == '=') sb.append("\\=");
+            else sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    /** 找到第一个未被反斜杠转义的等号，支持网页键名里本身带 = */
+    private static int indexOfUnescapedEquals(String s) {
+        int slashes = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\') {
+                slashes++;
+                continue;
+            }
+            if (c == '=' && slashes % 2 == 0) {
+                return i;
+            }
+            slashes = 0;
+        }
+        return -1;
+    }
+
+    private static String unescapeLang(String s) {
+        if (s == null || s.indexOf('\\') < 0) {
+            return s == null ? "" : s;
+        }
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c != '\\' || i + 1 >= s.length()) {
+                sb.append(c);
+                continue;
+            }
+            char n = s.charAt(++i);
+            if (n == 'n') sb.append('\n');
+            else if (n == 'r') sb.append('\r');
+            else if (n == 't') sb.append('\t');
+            else sb.append(n);
+        }
+        return sb.toString();
+    }
+
+    /** 网页覆盖表，供注入脚本使用；语言文件优先，GUI 自定义最后覆盖 */
     public static String webOverridesJson() {
         ensureLoaded();
         JsonObject obj = new JsonObject();
+        for (Map.Entry<String, String> e : WEB_FILE.entrySet()) {
+            obj.addProperty(e.getKey(), e.getValue());
+        }
         for (Map.Entry<String, String> e : WEB_OVERRIDES.entrySet()) {
             obj.addProperty(e.getKey(), e.getValue());
         }
@@ -289,8 +549,11 @@ public final class LunarZhTextCatalog {
             List<Entry> out = new ArrayList<Entry>();
             for (Map.Entry<String, String> e : WEB_MAP.entrySet()) {
                 String path = WEB_PREFIX + e.getKey();
-                String zh = WEB_OVERRIDES.containsKey(e.getKey()) ? WEB_OVERRIDES.get(e.getKey()) : e.getValue();
-                out.add(new Entry(path, e.getKey(), zh, false, WEB_OVERRIDES.containsKey(e.getKey())));
+                String key = e.getKey();
+                boolean gui = WEB_OVERRIDES.containsKey(key);
+                boolean file = !gui && WEB_FILE.containsKey(key);
+                String zh = gui ? WEB_OVERRIDES.get(key) : (file ? WEB_FILE.get(key) : e.getValue());
+                out.add(new Entry(path, key, zh, false, gui, file));
             }
             CACHE.put(WEB_CATEGORY, out);
             return out;
@@ -307,8 +570,10 @@ public final class LunarZhTextCatalog {
             for (Map.Entry<String, String> e : flat.entrySet()) {
                 String path = e.getKey();
                 String builtin = e.getValue();
-                String zh = OVERRIDES.containsKey(path) ? OVERRIDES.get(path) : builtin;
-                out.add(new Entry(path, FLAT_EN.get(path), zh, false, OVERRIDES.containsKey(path)));
+                boolean gui = OVERRIDES.containsKey(path);
+                boolean file = !gui && LANGUAGE_FILE.containsKey(path);
+                String zh = gui ? OVERRIDES.get(path) : (file ? LANGUAGE_FILE.get(path) : builtin);
+                out.add(new Entry(path, FLAT_EN.get(path), zh, false, gui, file));
             }
         }
         Collections.sort(out, new java.util.Comparator<Entry>() {
@@ -333,7 +598,7 @@ public final class LunarZhTextCatalog {
             String en = parts.length > 0 ? parts[0] : "";
             String zh = parts.length > 1 ? parts[1] : "";
             String note = parts.length > 2 ? parts[2] : "参考";
-            out.add(new Entry("#" + (i + 1) + "  " + note, en, zh, true, false));
+            out.add(new Entry("#" + (i + 1) + "  " + note, en, zh, true, false, false));
         }
         return out;
     }
@@ -390,15 +655,15 @@ public final class LunarZhTextCatalog {
         }
         if (path != null && path.startsWith(WEB_PREFIX)) {
             String key = path.substring(WEB_PREFIX.length());
-            String builtin = WEB_MAP.get(key);
-            if (value.equals(builtin)) {
+            String base = WEB_FILE.containsKey(key) ? WEB_FILE.get(key) : WEB_MAP.get(key);
+            if (value.equals(base)) {
                 WEB_OVERRIDES.remove(key);
             } else {
                 WEB_OVERRIDES.put(key, value);
             }
         } else {
-            String builtin = FLAT_ZH.get(path);
-            if (value.equals(builtin)) {
+            String base = LANGUAGE_FILE.containsKey(path) ? LANGUAGE_FILE.get(path) : FLAT_ZH.get(path);
+            if (value.equals(base)) {
                 OVERRIDES.remove(path);
             } else {
                 OVERRIDES.put(path, value);
@@ -436,6 +701,9 @@ public final class LunarZhTextCatalog {
             return;
         }
         ensureLoaded();
+        for (Map.Entry<String, String> e : LANGUAGE_FILE.entrySet()) {
+            setPath(target, e.getKey(), e.getValue());
+        }
         for (Map.Entry<String, String> e : OVERRIDES.entrySet()) {
             setPath(target, e.getKey(), e.getValue());
         }

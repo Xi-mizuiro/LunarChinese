@@ -71,8 +71,9 @@ public class LunarZhEditGui extends GuiScreen {
         fr.func_78276_b("英文原文：", 20, 46, 0xA0A0A0);
         int lines = drawWrapped(fr, entry.en, 20, 58, field_146294_l - 40, 0xE0E0E0, 3);
         int y = 58 + lines * 10 + 6;
-        fr.func_78276_b("当前中文：" + (LunarZhTextCatalog.hasOverride(entry.path) ? "（已自定义）" : ""),
-                20, y, 0xA0A0A0);
+        String src = LunarZhTextCatalog.hasOverride(entry.path) ? "（已自定义）"
+                : (LunarZhTextCatalog.hasFileOverride(entry.path) ? "（来自语言文件）" : "");
+        fr.func_78276_b("当前中文：" + src, 20, y, 0xA0A0A0);
         input.y = y + 12;
         input.draw(fr);
         String builtin = LunarZhTextCatalog.builtinZh(entry.path);
