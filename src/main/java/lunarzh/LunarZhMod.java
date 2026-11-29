@@ -920,7 +920,7 @@ public class LunarZhMod {
             if (shadow) drawMixed(fr, text, px + 1, py + 1, (rgb & 0xFEFEFE) >>> 1, baseUni);
             float w = drawMixed(fr, text, px, py, rgb, baseUni);
             setUnicode(fr, baseUni);                    // 恢复游戏原本的 unicode 状态，避免和材质包字体来回切换
-            if (!mcFontLogged) { mcFontLogged = true; if (LunarZhConfig.debug) log("mcfont draw ok: " + text); }
+            if (!mcFontLogged) { mcFontLogged = true; log("mcfont draw ok: " + text); }
             return w;
         } catch (Throwable t) {
             if (fr != null) setUnicode(fr, baseUni);

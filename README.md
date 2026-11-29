@@ -115,7 +115,7 @@ LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交
    `%USERPROFILE%\.lunarclient\profiles\1.8\mods\forge-1.8.9`
 3. 启动一次游戏，完全退出后再启动一次，让 `-javaagent` 参数生效
 
-> **说明**：第一次启动时模组会把 `-javaagent` 写入 `launcher.json` 的 `jvmArgs`。2.1.1 起写入前会生成 `launcher.json.lunarzh.bak`、校验 JSON，并用临时文件原子替换；之后永久生效，不需要重复操作。
+> **说明**：第一次启动时模组会把 `-javaagent` 写入 `launcher.json` 的 `jvmArgs`。2.2.1 起写入前会生成 `launcher.json.lunarzh.bak`、校验 JSON，并用临时文件原子替换；之后永久生效，不需要重复操作。
 
 ### 验证安装
 
@@ -129,8 +129,10 @@ LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交
 1. 关闭游戏和启动器
 2. 删除 `mods\forge-1.8.9\LunarChinese.jar`
 3. 可选：打开 `launcher.json`，删除 `jvmArgs` 里的 `-javaagent:...\LunarChinese.jar`
+4. 可选：删除 `%USERPROFILE%\.lunarclient\settings\launcher.json.lunarzh.bak`，以及同目录的 `launcher.json.lunarzh.tmp`（如果存在）
+5. 可选：删除 `%USERPROFILE%\.lunarclient\ui\*\assets\lunarzh-r-noto.ttf` 和 `lunarzh-b-noto.ttf`
 
-删除 jar 后游戏即恢复原样，不残留其他文件。备份文件 `launcher.json.lunarzh.bak` 可直接删除。
+删除 jar 后游戏即恢复原样。第 4、5 步是模组留下的备份和字体副本，不删也不影响游戏，只会占少量空间。
 
 </details>
 
@@ -162,8 +164,11 @@ LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交
 
 | Lunar 版本 | 状态 |
 | --- | --- |
-| v2.23.24-2648 | 已验证 |
-| 其他小版本 / canary | 未验证。关键方法按描述符匹配，可能可用，但不保证 |
+| v2.23.23-2648 | 2.2 已验证 |
+| v2.23.24-2648 | 2.2 已验证 |
+| canary 72ec502 | 2.2 已验证；2.2.1 沿用 |
+
+2.2.1 只做配置写入、日志和字体缓存修复；3.0.0 沿用 2.2 的兼容逻辑并新增设置中心、自定义文本、字体选择等功能。发布前建议按安装指南在本机再验证一次。
 
 Lunar 大版本更新可能改动类结构，遇到进游戏没汉化或崩溃，先删除本模组，等适配新版本。
 
@@ -193,7 +198,7 @@ flowchart LR
 
 ### 依赖
 
-- JDK 8
+- JDK 8 或 JDK 17（脚本以 `-source 8 -target 8` 编译）
 - `Forge_v1_8.jar`（来自你自己的 Lunar Client 安装）
 - ASM 9.x
 - Gson 2.8.x（仅编译期）
@@ -227,10 +232,10 @@ flowchart LR
 | --- | --- |
 | 文件 | `LunarChinese.jar` |
 | 版本 | `3.0.0`（当前 main 构建） |
-| 大小 | `3,268,706` 字节 |
-| SHA-256 | `C7F52A92424BDC22C17243BACC9E41437691410C18B9B3EFC27C7702033F43B3` |
+| 大小 | `3,268,698` 字节 |
+| SHA-256 | `376275D52A01D0CE7F60409CB5E7CEFDE3E5CE5087D16D4B99722D5E8E30F96B` |
 
-本表对应 main 分支源码的构建；Releases 页的历史版本和最新附件可能有不同的校验值，请以对应 Release 的附件为准。
+本表对应 3.0.0 发布包；Releases 页的历史版本和最新附件可能有不同的校验值，请以对应 Release 的附件为准。
 
 <p align="right">(<a href="#readme-top">回到顶部</a>)</p>
 
@@ -294,7 +299,10 @@ jar 内含 ASM 字节码库（用于运行时注入翻译），部分杀软会�
 <details>
 <summary><b>安装会改动电脑上的什么设置？</b></summary>
 
-只改一处：`launcher.json` 里的 `jvmArgs`，追加一条 `-javaagent` 指向本 jar。不改动游戏文件、不联网、不上传任何数据。
+- `launcher.json` 的 `jvmArgs`：追加一条 `-javaagent` 指向本 jar
+- 首次写入会生成 `launcher.json.lunarzh.bak`；写入过程使用 `launcher.json.lunarzh.tmp`，完成后自动删除
+- `%USERPROFILE%\.lunarclient\ui\<bundle>\assets\`：复制 `lunarzh-r-noto.ttf` 和 `lunarzh-b-noto.ttf`，用于网页 UI 字体
+- 不联网、不上传数据；默认不写 UI 文本日志，只有加 `-Dlunarzh.debug=1` 才会写详细调试日志
 
 </details>
 
@@ -351,7 +359,9 @@ jar 内含 ASM 字节码库（用于运行时注入翻译），部分杀软会�
 
 ## 版本记录
 
-- **3.0.0**：设置中心、启用翻译总开关、快捷键与多入口、自定义文本编辑器（语言表 + 网页 UI + 只读参考，保存后自动刷新）、系统/文件字体选择、HUD 短标签、回放按钮补充翻译；配置与用法兼容 2.1.x
+- **3.0.0**：设置中心、启用翻译总开关、快捷键与多入口、自定义文本编辑器（语言表 + 网页 UI + 只读参考，保存后自动刷新）、系统/文件字体选择、HUD 短标签、回放按钮补充翻译；配置与用法兼容 2.1.x/2.2.x
+- **2.2.1**：合入 2.1.1 的配置写入备份、JSON 校验、原子替换、调试日志默认关闭和字体缓存按内容比较；保留 2.2 的 canary 兼容、活动横幅与 HUD 汉化
+- **2.2**：兼容 canary、活动横幅与 HUD 短标签汉化、构建脚本支持 JDK 8/17、修复 PowerShell 5 打包问题
 - **2.1.1**：配置写入备份与原子替换、JSON 校验、调试日志默认关闭、字体缓存按内容比较、许可证补齐
 - **2.1**：Noto Sans SC 字体、回放界面标签、垂直位置补偿、源码与构建脚本开源
 - 更早版本见 [Releases](https://github.com/Xi-mizuiro/LunarChinese/releases)
