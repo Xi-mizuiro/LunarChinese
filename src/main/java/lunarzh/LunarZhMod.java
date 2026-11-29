@@ -30,7 +30,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * 把中文语言表直接写进 Lunar 语言管理器的 JsonObject（内存注入），
  * 不依赖 lunar-lang.jar，也不依赖写死的混淆类名——运行时扫描 lunar.jar 的常量池自动定位。
  */
-@Mod(modid = "lunarzh", name = "Lunar Chinese", version = "2.1.1", clientSideOnly = true, acceptableRemoteVersions = "*")
+@Mod(modid = "lunarzh", name = "Lunar Chinese", version = "2.2.1", clientSideOnly = true, acceptableRemoteVersions = "*")
 public class LunarZhMod {
 
     private static final String LANG_TOKEN = "lang/lunar/";
@@ -757,7 +757,7 @@ public class LunarZhMod {
             if (shadow) drawMixed(fr, text, px + 1, py + 1, (rgb & 0xFEFEFE) >>> 1, baseUni);
             float w = drawMixed(fr, text, px, py, rgb, baseUni);
             setUnicode(fr, baseUni);                    // 恢复游戏原本的 unicode 状态，避免和材质包字体来回切换
-            if (!mcFontLogged) { mcFontLogged = true; if (DEBUG) log("mcfont draw ok: " + text); }
+            if (!mcFontLogged) { mcFontLogged = true; log("mcfont draw ok: " + text); }
             return w;
         } catch (Throwable t) {
             if (fr != null) setUnicode(fr, baseUni);
