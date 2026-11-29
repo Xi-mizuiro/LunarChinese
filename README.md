@@ -1,52 +1,217 @@
-# LunarChinese
+<a id="readme-top"></a>
 
-Lunar Client 1.8.9 的简体中文汉化模组。单个 jar 同时作为 Forge 模组和 Java agent 使用，不修改 `lunar.jar`。
+<div align="center">
 
-作者：Trusler、Xi_mizuiro (XXXi)  
-适用版本：Lunar Client 1.8.9 (Forge)，当前仅测试 `v2.23.24-2648`  
-下载：[Latest Release](https://github.com/Xi-mizuiro/LunarChinese/releases/latest)
+<h1>LunarChinese</h1>
 
-> **重要说明**：Lunar Client 的服务条款限制对客户端进行修改、翻译、反向工程或创建衍生作品。本项目属于第三方客户端修改，公开分发和使用前请自行确认条款与授权；作者不对账号、封禁或数据风险负责。
+<p><b>Lunar Client 1.8.9 简体中文汉化补丁</b><br>
+不改 <code>lunar.jar</code>，一个 jar 同时是 Forge 模组和 Java agent</p>
 
-## 功能
+<p align="center">
+  <a href="https://github.com/Xi-mizuiro/LunarChinese/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Xi-mizuiro/LunarChinese?style=flat-square&label=release"></a>
+  <a href="https://github.com/Xi-mizuiro/LunarChinese/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Xi-mizuiro/LunarChinese/total?style=flat-square"></a>
+  <a href="https://github.com/Xi-mizuiro/LunarChinese/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/Xi-mizuiro/LunarChinese?style=flat-square"></a>
+  <img alt="Minecraft 1.8.9" src="https://img.shields.io/badge/Minecraft-1.8.9-3C8527?style=flat-square">
+  <img alt="Java 8+" src="https://img.shields.io/badge/Java-8+-437291?style=flat-square">
+</p>
 
-- Lunar UI 的 CFont 中文文本改由 Minecraft FontRenderer 绘制
-- 网页 UI 汉化：主菜单、模组页、设置页、回放界面等
-- 暂停菜单 `Lunar Options...` 显示为 `Lunar 选项...`
-- 保留纯英文文本的 Lunar 原版字体
-- 中文按钮宽度按实际绘制宽度计算，避免文字溢出
+<p>
+<a href="#快速开始"><strong>快速开始</strong></a> ·
+<a href="LunarChinese-安装指南.md">详细安装指南</a> ·
+<a href="https://github.com/Xi-mizuiro/LunarChinese/releases/latest">下载最新版本</a> ·
+<a href="https://github.com/Xi-mizuiro/LunarChinese/issues">问题反馈</a>
+</p>
 
-## 2.1.1 更新
+</div>
 
-- 修改 `launcher.json` 前自动生成 `launcher.json.lunarzh.bak`，并改为临时文件 + 原子替换，降低配置损坏风险
-- 写入前校验 JSON，校验失败就不覆盖原配置
-- 调试日志默认关闭，不再默认记录 UI 文本或 DOM；排查时加 `-Dlunarzh.debug=1`
-- 字体缓存判断由“只比文件长度”改为“比较实际内容”，避免同长度字体不更新
-- jar 内补齐 MIT、ASM BSD、第三方声明
-- README 和安装指南补充作者、精确兼容版本、实际改动文件和卸载残留说明
+> **警告**：Lunar Client 的服务条款限制对客户端进行修改、翻译、反向工程或创建衍生作品。本项目属于第三方客户端修改，公开分发和使用前请自行确认条款与授权；作者不对账号、封禁或数据风险负责。
 
-## 2.1 更新
+---
 
-- 中文界面字体由微软等线（DengXian）替换为 **Noto Sans SC**（SIL OFL 1.1），消除字体随 jar 再分发的版权风险
-- 字体子集覆盖 GB2312 常用字和界面实际用字，界面功能不变，字形略有变化
-- 字体资源改名为 `lunarzh-r-noto.ttf` / `lunarzh-b-noto.ttf`，避免旧字体被浏览器缓存
+## 目录
 
-## 安装
+<details>
+<summary>展开目录</summary>
 
-1. 完全关闭游戏和 Lunar Client 启动器（在任务管理器确认没有残留的 `Lunar Client` / `javaw` 进程）
-2. 备份并替换 `%USERPROFILE%\.lunarclient\profiles\1.8\mods\forge-1.8.9` 里的旧 `LunarChinese.jar`
+- [项目简介](#项目简介)
+- [功能特性](#功能特性)
+- [汉化范围](#汉化范围)
+- [快速开始](#快速开始)
+- [兼容性](#兼容性)
+- [工作原理](#工作原理)
+- [构建](#构建)
+- [文件校验](#文件校验)
+- [项目结构](#项目结构)
+- [常见问题](#常见问题)
+- [已知限制](#已知限制)
+- [路线图](#路线图)
+- [参与贡献](#参与贡献)
+- [许可证](#许可证)
+- [致谢](#致谢)
+- [版本记录](#版本记录)
+
+</details>
+
+## 项目简介
+
+Lunar Client 的界面文字由自绘字体 CFont 渲染，不经过 Minecraft 的语言文件，所以资源包和 `zh_CN.json` 都无法覆盖，中文会显示为空白或方块。
+
+LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交给 Minecraft FontRenderer，纯英文仍由 Lunar 原版字体绘制；同时接管排版宽度并补偿行高，让按钮、居中、换行和模组面板保持一致。
+
+为什么不直接改 `lunar.jar`：
+
+- Lunar 每次更新都会覆盖客户端文件，改包方案需要反复重做
+- 单个模组可以随 Lunar 更新独立启用或删除
+- 安装只改启动器的 JVM 参数，不动游戏本体
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 功能特性
+
+| 功能 | 说明 |
+| --- | --- |
+| CFont 中文渲染 | 含中文的文本改由 Minecraft FontRenderer 绘制，面板、HUD、搜索框、回放弹窗不再空白 |
+| 保留原版英文 | 纯英文文本直接走 Lunar 原方法，保留 Lunar 原版字体与字距 |
+| 宽度接管 | 排版宽度按 Minecraft 实际绘制宽度计算，按钮、居中、换行不再溢出或偏移 |
+| 垂直位置补偿 | 按 CFont 字号补偿 MC 9px 字形的行高，可用 `-Dlunarzh.yk` 微调 |
+| 网页 UI 汉化 | 通过 CEF 注入 `i18n.js`，覆盖主菜单、Locker、Discover、好友/聊天、Navigator 等页面 |
+| 回放界面 | 查看器按钮和镜头、伽马、插值器等设置项在绘制层翻译 |
+| 字体合规 | 使用 Noto Sans SC（SIL OFL 1.1）子集，字体可随 jar 合法分发 |
+| 配置写入安全 | 修改 `launcher.json` 前自动备份、校验 JSON，并用临时文件原子替换 |
+| 调试开关 | 日志默认关闭，排查时加 `-Dlunarzh.debug=1` |
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 汉化范围
+
+| 界面 | 内容 |
+| --- | --- |
+| 主菜单 | 单人游戏 / 多人游戏 / 发现 / 商店、活动横幅 |
+| 模组面板 | 分类、模块名、设置项、配置按钮、界面布局 |
+| 设置页 | Lunar 设置、回放设置 |
+| Locker | 装扮分类、筛选、搜索、已装备状态 |
+| Discover | 搜索、分类、最近游玩、热门、查看全部 |
+| 好友 / 聊天 | 在线状态、最后在线、空聊天提示、输入框提示 |
+| Navigator | 路径点、分组、排序、筛选、空状态提示 |
+| 回放 | 查看器按钮、镜头 / 伽马 / 插值器等选项 |
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 快速开始
+
+### 环境要求
+
+| 项目 | 要求 |
+| --- | --- |
+| 系统 | Windows |
+| 客户端 | Lunar Client 1.8.9（Forge） |
+| 依赖 | 无，不需要单独安装 Java、Forge 或模组加载器 |
+
+### 安装
+
+1. 完全关闭游戏和 Lunar Client 启动器，在任务管理器确认没有 `Lunar Client` / `javaw` 残留进程
+2. 把 `LunarChinese.jar` 放进
+   `%USERPROFILE%\.lunarclient\profiles\1.8\mods\forge-1.8.9`
 3. 启动一次游戏，完全退出后再启动一次，让 `-javaagent` 参数生效
 
-详细步骤见 [安装指南](LunarChinese-安装指南.md)。
+> **说明**：第一次启动时模组会把 `-javaagent` 写入 `launcher.json` 的 `jvmArgs`。2.1.1 起写入前会生成 `launcher.json.lunarzh.bak`、校验 JSON，并用临时文件原子替换；之后永久生效，不需要重复操作。
 
-## 文件校验（官方发布包）
+### 验证安装
 
-- 文件：`LunarChinese.jar`
-- 版本：`2.1.1`
-- 大小：`3,231,987` 字节
-- SHA-256：`EE8F1FD9944F9F2A4456DDA70D569EAA66E49D75CA5D33883ADED4124ED2341E`
+- 模组列表显示 `LunarChinese 2.1.1`
+- 打开模组面板（默认右 Shift），分类、模块名、设置项显示中文
+- 主菜单按钮显示“单人游戏 / 多人游戏 / 发现 / 商店”
 
-## 源码结构
+<details>
+<summary>卸载与残留说明</summary>
+
+1. 关闭游戏和启动器
+2. 删除 `mods\forge-1.8.9\LunarChinese.jar`
+3. 可选：打开 `launcher.json`，删除 `jvmArgs` 里的 `-javaagent:...\LunarChinese.jar`
+
+删除 jar 后游戏即恢复原样，不残留其他文件。备份文件 `launcher.json.lunarzh.bak` 可直接删除。
+
+</details>
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 兼容性
+
+| Lunar 版本 | 状态 |
+| --- | --- |
+| v2.23.24-2648 | 已验证 |
+| 其他小版本 / canary | 未验证。关键方法按描述符匹配，可能可用，但不保证 |
+
+Lunar 大版本更新可能改动类结构，遇到进游戏没汉化或崩溃，先删除本模组，等适配新版本。
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 工作原理
+
+```mermaid
+flowchart LR
+    A[Lunar CFont 绘制调用] --> B{文本含中文?}
+    B -- 否 --> C[Lunar 原版字体]
+    B -- 是 --> D[Minecraft FontRenderer]
+    D --> E[按 MC 实际宽度排版]
+    E --> F[绘制后恢复 unicode 状态]
+```
+
+1. `-javaagent` 在 JVM 启动阶段加载 agent
+2. agent 轮询已加载的类，按描述符定位 CFont 绘制入口，不依赖混淆名
+3. 用 ASM 在方法头注入分支：纯英文直接执行原方法，含中文转交桥接类
+4. 桥接类定义在 Lunar 的 `GenesisClassLoader` 同包内，调用模组的 `fontDraw` / `textWidth`
+5. 绘制时读取并恢复游戏自身的 unicode 字体状态，避免材质包字体来回切换
+6. 网页 UI 通过 CEF 的 `eval` 注入 `i18n.js`，用字典、正则和 MutationObserver 翻译新出现的节点
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 构建
+
+### 依赖
+
+- JDK 8
+- `Forge_v1_8.jar`（来自你自己的 Lunar Client 安装）
+- ASM 9.x
+- Gson 2.8.x（仅编译期）
+
+把 ASM 和 Gson 放进 `libs/`，或用参数指定路径。第三方 jar 不要提交到仓库。
+
+```powershell
+.\build.ps1 `
+  -JdkHome "C:\Program Files\Java\jdk1.8.0_xxx" `
+  -ForgeJar "$env:USERPROFILE\.lunarclient\offline\multiver\Forge_v1_8.jar" `
+  -AsmJar ".\libs\asm-9.7.1.jar" `
+  -GsonJar ".\libs\gson-2.8.9.jar"
+```
+
+输出：`build\LunarChinese.jar`。
+
+### 构建说明
+
+- `stubs/src` 只用于编译，不会进入 jar
+- `LunarZhBridge` 必须保持在 `com.moonsworth.lunar.client.l.f.c` 包内，运行时由 agent 定义到 Lunar 的类加载器
+- 构建脚本会把 ASM 类打进 jar，避免运行期找不到 ASM9
+- 仓库不包含 Lunar、Forge、Genesis 的 jar，需要用户自行安装
+- 构建结果会受 JDK、依赖版本影响，不保证与 Release 包字节一致；发布前以 Release 页的 SHA-256 为准
+- 建议使用 PowerShell 7 构建；如用 PowerShell 5，请确认 jar 内路径使用 `/` 分隔
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 文件校验
+
+| 项目 | 值 |
+| --- | --- |
+| 文件 | `LunarChinese.jar` |
+| 版本 | `2.1.1`（当前 main 构建） |
+| 大小 | `3,231,987` 字节 |
+| SHA-256 | `EE8F1FD9944F9F2A4456DDA70D569EAA66E49D75CA5D33883ADED4124ED2341E` |
+
+本表对应 main 分支源码的构建；Releases 页的历史版本和最新附件可能有不同的校验值，请以对应 Release 的附件为准。
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 项目结构
 
 ```text
 src/main/java/
@@ -62,40 +227,109 @@ stubs/src/                        编译期空签名，不打包
 build.ps1                         构建脚本
 ```
 
-## 构建
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
 
-需要：
+## 常见问题
 
-- JDK 8（`javac.exe` 可用）
-- `Forge_v1_8.jar`（来自你自己的 Lunar Client 安装）
-- ASM 9.x
-- Gson 2.8.x（仅编译期）
+<details>
+<summary><b>装完进游戏还是英文？</b></summary>
 
-把 ASM 和 Gson 放进 `libs/`，或者用参数指定路径。第三方 jar 不要提交到仓库。
+1. 确认是“完全退出”：游戏窗口关了但启动器还在后台，`-javaagent` 不会重新加载。到任务管理器结束所有 `Lunar Client` 和 `javaw` 进程，再启动
+2. 检查 `%USERPROFILE%\.lunarclient\settings\launcher.json` 的 `jvmArgs` 是否包含 `-javaagent:...\LunarChinese.jar`
+3. 确认 mods 目录只放了 `LunarChinese.jar`，没有别的版本
 
-```powershell
-.\build.ps1 `
-  -JdkHome "C:\Program Files\Java\jdk1.8.0_xxx" `
-  -ForgeJar "$env:USERPROFILE\.lunarclient\offline\multiver\Forge_v1_8.jar" `
-  -AsmJar ".\libs\asm-9.7.1.jar" `
-  -GsonJar ".\libs\gson-2.8.9.jar"
-```
+</details>
 
-输出：`build\LunarChinese.jar`。
+<details>
+<summary><b>启动时报 Duplicate mods 或直接崩溃？</b></summary>
 
-说明：
+mods 目录里存在多个 LunarChinese 版本。删除旧版本，只保留 `LunarChinese.jar`；`.jar.disabled` 结尾的文件不会被加载，无影响。
 
-- `stubs/src` 只用于编译，不会进入 jar。
-- `LunarZhBridge` 必须保持在 `com.moonsworth.lunar.client.l.f.c` 包内，运行时由 agent 定义到 Lunar 的类加载器。
-- 构建脚本会把 ASM 类打进 jar，避免运行期找不到 ASM9。
-- 仓库不包含 Lunar、Forge、Genesis 的 jar，需要用户自行安装。
-- 构建结果会受 JDK、依赖版本影响，不保证与 Release 包字节一致；发布前请以 Release 页的 SHA-256 为准。
+</details>
+
+<details>
+<summary><b>会被服务器判定作弊吗？</b></summary>
+
+本模组只做客户端文字本地化（界面翻译 + 字体渲染），不修改玩法数据、不提供任何作弊功能。但属于第三方客户端修改，是否允许请以各服务器规则为准。
+
+</details>
+
+<details>
+<summary><b>杀毒软件报风险？</b></summary>
+
+jar 内含 ASM 字节码库（用于运行时注入翻译），部分杀软会对未签名 jar 提示风险，属误报。可核对上面的 SHA-256。
+
+</details>
+
+<details>
+<summary><b>以后更新版本怎么装？</b></summary>
+
+直接用新版 `LunarChinese.jar` 覆盖 mods 目录里的旧文件即可，文件名保持不变，启动器参数不用改。
+
+</details>
+
+<details>
+<summary><b>安装会改动电脑上的什么设置？</b></summary>
+
+只改一处：`launcher.json` 里的 `jvmArgs`，追加一条 `-javaagent` 指向本 jar。不改动游戏文件、不联网、不上传任何数据。
+
+</details>
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 已知限制
+
+- 含中文的整串文本里，英文和数字也会使用 Minecraft 字体；纯英文文本仍保留 Lunar 原版字体
+- 网页里的商品名、新闻卡片、活动图片保留英文
+- 仅支持 Windows 上的 Lunar Client 1.8.9
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 路线图
+
+- [x] CFont 中文渲染与宽度接管
+- [x] 网页 UI、回放界面汉化
+- [x] Noto Sans SC 字体与许可证合规
+- [x] 配置写入备份与原子替换
+- [ ] 中英混排时英文也保留 Lunar 原版字体
+- [ ] 覆盖更多网页页面词条
+- [ ] 跟进 Lunar 新版本适配
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 参与贡献
+
+- 提交 issue 时附上 Lunar 版本、`latest.log` 和复现步骤
+- 提交 PR 前请先用 `build.ps1` 构建并进游戏验证
+- 不要提交 Lunar、Forge、Genesis 的 jar 或其他第三方二进制文件
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
 
 ## 许可证
 
-- 代码：MIT，见 `LICENSE`
-- 字体：SIL OFL 1.1，见 `src/main/resources/lunarzh/fonts/OFL.txt`
-- ASM：BSD 3-Clause，见 `licenses/ASM.txt`
-- 其他第三方声明：见 `THIRD_PARTY_NOTICES.md`
+| 内容 | 许可证 | 文件 |
+| --- | --- | --- |
+| 代码 | MIT | `LICENSE` |
+| 字体 | SIL OFL 1.1 | `src/main/resources/lunarzh/fonts/OFL.txt` |
+| ASM | BSD 3-Clause | `licenses/ASM.txt` |
 
-本项目与 Moonsworth / Lunar Client 无关联。使用第三方客户端修改的风险由使用者自行承担。
+其他第三方声明见 `THIRD_PARTY_NOTICES.md`。本项目与 Moonsworth / Lunar Client 无关联。
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 致谢
+
+- [Lunar Client](https://www.lunarclient.com/)（Moonsworth）
+- [Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC)（SIL OFL 1.1）
+- [ASM](https://asm.ow2.io/)
+- 所有参与测试和反馈的玩家
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+## 版本记录
+
+- **2.1.1**：配置写入备份与原子替换、JSON 校验、调试日志默认关闭、字体缓存按内容比较、许可证补齐
+- **2.1**：Noto Sans SC 字体、回放界面标签、垂直位置补偿、源码与构建脚本开源
+- 更早版本见 [Releases](https://github.com/Xi-mizuiro/LunarChinese/releases)
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
