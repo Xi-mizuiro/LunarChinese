@@ -30,13 +30,15 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * 把中文语言表直接写进 Lunar 语言管理器的 JsonObject（内存注入），
  * 不依赖 lunar-lang.jar，也不依赖写死的混淆类名——运行时扫描 lunar.jar 的常量池自动定位。
  */
-@Mod(modid = "lunarzh", name = "Lunar Chinese", version = "2.1", clientSideOnly = true, acceptableRemoteVersions = "*")
+@Mod(modid = "lunarzh", name = "Lunar Chinese", version = "2.1.1", clientSideOnly = true, acceptableRemoteVersions = "*")
 public class LunarZhMod {
 
     private static final String LANG_TOKEN = "lang/lunar/";
     /** 旧 CJK 图集补丁（GL ERROR 1281 刷屏），agent 路线生效后关闭 */
     private static final boolean ENABLE_OLD_ATLAS = false;
     private static final String AGENT_PROP = "lunarzh.agent.active";
+    /** 默认关闭调试日志；需要排查时在 jvmArgs 里加 -Dlunarzh.debug=1 */
+    private static final boolean DEBUG = Boolean.getBoolean("lunarzh.debug");
 
     private JsonObject chinese;
     private boolean injected;
@@ -212,6 +214,13 @@ public class LunarZhMod {
                 }
                 out = text.substring(0, b + 1) + "\n\t\t\"jvmArgs\": \"" + jsonArg + "\"," + text.substring(b + 1);
             }
+            // 先校验改完的 JSON，避免把启动器配置写坏
+            try {
+                new JsonParser().parse(out);
+            } catch (Throwable t) {
+                log("launcher.json validation failed, not written: " + t);
+                return;
+            }
             writeText(cfg, out);
             log("jvmArgs written, restart Lunar launcher once: " + arg);
         } catch (Throwable t) {
@@ -231,12 +240,30 @@ public class LunarZhMod {
     }
 
     private static void writeText(File f, String s) throws Exception {
-        RandomAccessFile raf = new RandomAccessFile(f, "rw");
+        File dir = f.getParentFile();
+        File backup = new File(dir, f.getName() + ".lunarzh.bak");
+        if (f.isFile() && !backup.isFile()) {
+            java.nio.file.Files.copy(f.toPath(), backup.toPath());
+        }
+        File tmp = new File(dir, f.getName() + ".lunarzh.tmp");
+        java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
         try {
-            raf.setLength(0);
-            raf.write(s.getBytes(StandardCharsets.UTF_8));
+            out.write(s.getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
         } finally {
-            raf.close();
+            out.close();
+        }
+        try {
+            try {
+                java.nio.file.Files.move(tmp.toPath(), f.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (Exception atomicFailed) {
+                java.nio.file.Files.move(tmp.toPath(), f.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            if (tmp.isFile()) tmp.delete();
         }
     }
 
@@ -277,7 +304,10 @@ public class LunarZhMod {
     }
 
     private static void writeIfDifferent(File f, byte[] data) throws Exception {
-        if (f.isFile() && f.length() == data.length) return;
+        if (f.isFile() && f.length() == data.length) {
+            byte[] old = java.nio.file.Files.readAllBytes(f.toPath());
+            if (java.util.Arrays.equals(old, data)) return;
+        }
         java.io.FileOutputStream out = new java.io.FileOutputStream(f);
         try {
             out.write(data);
@@ -328,23 +358,25 @@ public class LunarZhMod {
                     if (zr != null && !zr.startsWith("already")) log("i18n " + bid + " => " + zr);
                 }
                 if (r != null && ("ok".equals(r) || "already".equals(r))) {
-                    if (isNew || "ok".equals(r)) {
+                    if (DEBUG && (isNew || "ok".equals(r))) {
                         log("browser " + bid + " screen=" + screen + " inject=" + r
                                 + " diag=" + evalString(browser, DIAG_JS));
                     }
-                    // 每 10 秒或 hash 变化时 dump 一次 DOM，看看模组面板的中文到底在不在这个文档里
-                    try {
-                        String dom = evalString(browser, DOM_JS);
-                        String hash = dom != null && dom.startsWith("hash=") ? dom.substring(5, dom.indexOf('|')) : "";
-                        String prev = lastHash.get(bid);
-                        if (!hash.equals(prev)) {
-                            lastHash.put(bid, hash);
-                            log("dom " + bid + " " + dom);
+                    // 只在显式开启调试时 dump DOM，避免把界面文本/账号信息写进日志
+                    if (DEBUG) {
+                        try {
+                            String dom = evalString(browser, DOM_JS);
+                            String hash = dom != null && dom.startsWith("hash=") ? dom.substring(5, dom.indexOf('|')) : "";
+                            String prev = lastHash.get(bid);
+                            if (!hash.equals(prev)) {
+                                lastHash.put(bid, hash);
+                                log("dom " + bid + " " + dom);
+                            }
+                        } catch (Throwable ignored) {
                         }
-                    } catch (Throwable ignored) {
                     }
                     jsInjected = true;
-                } else if (isNew) {
+                } else if (isNew && DEBUG) {
                     log("browser " + bid + " screen=" + screen + " => " + r);
                 }
                 first = false;
@@ -725,7 +757,7 @@ public class LunarZhMod {
             if (shadow) drawMixed(fr, text, px + 1, py + 1, (rgb & 0xFEFEFE) >>> 1, baseUni);
             float w = drawMixed(fr, text, px, py, rgb, baseUni);
             setUnicode(fr, baseUni);                    // 恢复游戏原本的 unicode 状态，避免和材质包字体来回切换
-            if (!mcFontLogged) { mcFontLogged = true; log("mcfont draw ok: " + text); }
+            if (!mcFontLogged) { mcFontLogged = true; if (DEBUG) log("mcfont draw ok: " + text); }
             return w;
         } catch (Throwable t) {
             if (fr != null) setUnicode(fr, baseUni);
