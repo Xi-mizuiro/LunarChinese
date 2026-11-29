@@ -1,4 +1,4 @@
-# LunarChinese 2.1.1
+# LunarChinese
 
 Lunar Client 1.8.9 的简体中文汉化模组。单个 jar 同时作为 Forge 模组和 Java agent 使用，不修改 `lunar.jar`。
 
