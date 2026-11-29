@@ -21,6 +21,8 @@ public final class LunarZhBridge {
 
     private static final AtomicInteger COUNT = new AtomicInteger();
     private static final String LOG = System.getProperty("user.home") + "/.lunarclient/lunarzh-agent.log";
+    /** 默认关闭调试日志；需要排查时在 jvmArgs 里加 -Dlunarzh.debug=1 */
+    private static final boolean DEBUG = Boolean.getBoolean("lunarzh.debug");
 
     /** 注入代码在每次绘制前传入的 CFont 实例（Genesis 加载器），只用来读字号 */
     private static volatile Object FONT;
@@ -64,9 +66,6 @@ public final class LunarZhBridge {
         putExact("LUNAR OPTIONS...", "Lunar 选项...");
         putExact("LUNAR OPTIONS", "Lunar 选项");
         putExact("LUNAR OPTIONS…", "Lunar 选项…");
-        // HUD 短标签由 CFont 直接绘制，走不到网页字典
-        putExact("NO TARGET", "无目标");
-        putExact("SPRINTING", "疾跑");
         putExact("SHOW BLOOD PARTICLES", "显示血液粒子");
         putExact("NONE", "无");
         // Replay Viewer 按钮
@@ -309,6 +308,7 @@ public final class LunarZhBridge {
     }
 
     private static void log(String msg) {
+        if (!DEBUG) return;
         try {
             java.io.OutputStreamWriter w = new java.io.OutputStreamWriter(
                     new java.io.FileOutputStream(LOG, true), "UTF-8");
