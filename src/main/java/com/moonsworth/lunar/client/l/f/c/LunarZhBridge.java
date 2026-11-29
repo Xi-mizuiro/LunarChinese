@@ -64,6 +64,9 @@ public final class LunarZhBridge {
         putExact("LUNAR OPTIONS...", "Lunar 选项...");
         putExact("LUNAR OPTIONS", "Lunar 选项");
         putExact("LUNAR OPTIONS…", "Lunar 选项…");
+        // HUD 短标签由 CFont 直接绘制，走不到网页字典
+        putExact("NO TARGET", "无目标");
+        putExact("SPRINTING", "疾跑");
         putExact("SHOW BLOOD PARTICLES", "显示血液粒子");
         putExact("NONE", "无");
         // Replay Viewer 按钮

@@ -24,6 +24,7 @@
     "Search...": "搜索...",
     "Not affiliated with Mojang or Microsoft. Do not distribute!": "与 Mojang 或 Microsoft 无关。请勿传播！",
     "Enjoy 30% off the entire store!": "全场商品 7 折优惠！",
+    "Cyber Weekend": "赛博周末",
     "Locker": "装扮柜",
     "All Cosmetics": "全部装扮",
     "Your Loadout": "你的搭配",
@@ -1961,6 +1962,11 @@
             [/^Are you sure you wish to delete (.+)\?$/, '确定要删除「$1」吗？'],
             [/^Rename (.+)$/, '重命名「$1」'],
             [/^Popular in (.+) \((\d+)\)$/, function (m, r, n) { return (REGION[r] || r) + '热门 (' + n + ')'; }],
+            [/^(\d+)% Off (.+?) Sale Ends in (.+)$/, function (m, p, name, time) {
+                var t = time.replace(/(\d+)\s*d/g, '$1天').replace(/(\d+)\s*h/g, '$1小时')
+                            .replace(/(\d+)\s*m/g, '$1分').replace(/(\d+)\s*s/g, '$1秒');
+                return (MAP[name] || name) + '活动 ' + p + '% 折扣，剩余 ' + t;
+            }],
             [/^Search (.+) servers?(\.\.\.|…)$/, '搜索 $1 个服务器...'],
             [/^Search (\d+) settings(\.\.\.|…)$/, '搜索 $1 个设置...'],
             [/^Search (\d+) waypoints?(\.\.\.|…)$/, '搜索 $1 个路径点...'],
