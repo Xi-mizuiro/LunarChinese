@@ -551,47 +551,42 @@ public class LunarZhMod {
         if (screen == null || screen == buttonFixScreen) return;
         buttonFixScreen = screen;
         try {
-            Class<?> guiScreen = Class.forName("net.minecraft.client.gui.GuiScreen", false, getClass().getClassLoader());
-            List<Field> listFields = new ArrayList<Field>();
-            try {
-                listFields.add(guiScreen.getDeclaredField("buttonList"));
-            } catch (Throwable ignored) {
-            }
-            // 运行期字段名可能被混淆，兜底把所有 List 字段都扫一遍；只认标题完全匹配的按钮
-            for (Field f : guiScreen.getDeclaredFields()) {
-                if (List.class.isAssignableFrom(f.getType()) && !listFields.contains(f)) {
-                    listFields.add(f);
-                }
-            }
-            for (Field listField : listFields) {
-                try {
-                    listField.setAccessible(true);
-                    Object value = listField.get(screen);
-                    if (!(value instanceof List)) continue;
-                    for (Object button : (List<?>) value) {
-                        if (button == null) continue;
-                        Class<?> buttonClass = button.getClass();
-                        while (buttonClass != null && buttonClass != Object.class) {
-                            for (Field f : buttonClass.getDeclaredFields()) {
-                                if (f.getType() != String.class) continue;
+            // 用和「加设置按钮」完全相同的定位方式：从当前屏幕类的继承链上找 List 字段。
+            // 只扫 GuiScreen 自己的字段在 Ichor 合并过的屏幕上会拿不到真正的 buttonList。
+            List<?> list = findButtonList(screen);
+            if (list == null) return;
+            int replaced = 0;
+            for (Object button : list) {
+                if (button == null) continue;
+                Class<?> buttonClass = button.getClass();
+                while (buttonClass != null && buttonClass != Object.class) {
+                    for (Field f : buttonClass.getDeclaredFields()) {
+                        if (f.getType() != String.class) continue;
+                        try {
+                            f.setAccessible(true);
+                        } catch (Throwable ignored) {
+                        }
+                        Object text;
+                        try {
+                            text = f.get(button);
+                        } catch (Throwable t) {
+                            continue;
+                        }
+                        if (text instanceof String) {
+                            String translated = translateNative((String) text);
+                            if (translated != null && !translated.equals(text)) {
                                 try {
-                                    f.setAccessible(true);
+                                    f.set(button, translated);
+                                    replaced++;
                                 } catch (Throwable ignored) {
                                 }
-                                Object text = f.get(button);
-                                if (text instanceof String) {
-                                    String translated = translateNative((String) text);
-                                    if (translated != null && !translated.equals(text)) {
-                                        f.set(button, translated);
-                                    }
-                                }
                             }
-                            buttonClass = buttonClass.getSuperclass();
                         }
                     }
-                } catch (Throwable ignored) {
+                    buttonClass = buttonClass.getSuperclass();
                 }
             }
+            if (replaced > 0) log("native labels replaced: " + replaced);
         } catch (Throwable ignored) {
         }
     }
@@ -605,7 +600,9 @@ public class LunarZhMod {
         if (m != null) {
             try {
                 Object r = m.invoke(null, text);
-                if (r instanceof String) {
+                // 桥接里的 translate() 查不到时会原样返回，不能把它当成"已翻译"直接 return，
+                // 否则下面的兜底表永远走不到。
+                if (r instanceof String && !text.equals(r)) {
                     return (String) r;
                 }
             } catch (Throwable ignored) {
@@ -614,6 +611,7 @@ public class LunarZhMod {
         if ("Lunar Options...".equals(text)) return "Lunar 选项...";
         if ("Lunar Options".equals(text)) return "Lunar 选项";
         if ("Lunar Options\u2026".equals(text)) return "Lunar 选项\u2026";
+        if ("Multiplayer".equals(text)) return "多人游戏";
         if ("Replay Viewer".equals(text)) return "回放查看";
         if ("Start Recording".equals(text)) return "开始录制";
         if ("Stop Recording".equals(text)) return "停止录制";
