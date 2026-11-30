@@ -61,7 +61,7 @@ public final class LunarZhAgent {
             log("retransform not supported, abort");
             return;
         }
-        inst.addTransformer(new LegacyLabelTransformer(), false);
+        inst.addTransformer(new LegacyLabelTransformer(), true);
         inst.addTransformer(new FontTransformer(), true);
         if (findFontDraw(inst) != null && !findTargets(inst).isEmpty()) {
             hook(inst);
