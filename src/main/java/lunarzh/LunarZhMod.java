@@ -32,7 +32,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * 把中文语言表直接写进 Lunar 语言管理器的 JsonObject（内存注入），
  * 不依赖 lunar-lang.jar，也不依赖写死的混淆类名——运行时扫描 lunar.jar 的常量池自动定位。
  */
-@Mod(modid = "lunarzh", name = "Lunar Chinese", version = "3.1.0", clientSideOnly = true, acceptableRemoteVersions = "*", guiFactory = "lunarzh.LunarZhGuiFactory")
+@Mod(modid = "lunarzh", name = "Lunar Chinese", version = "3.2.0", clientSideOnly = true, acceptableRemoteVersions = "*", guiFactory = "lunarzh.LunarZhGuiFactory")
 public class LunarZhMod {
 
     private static final String LANG_TOKEN = "lang/lunar/";
