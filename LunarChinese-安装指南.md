@@ -4,9 +4,9 @@ Lunar Client 1.8.9 简体中文汉化模组・作者：Trusler、Xi_mizuiro (XXX
 
 3.1.0 沿用 2.2 的翻译资源与兼容逻辑，新增设置中心、自定义文本、字体选择和可编辑语言文件；3.2.0 只补文件写入安全，译文与兼容逻辑不变。发布前建议按本指南本机验证一次。
 >
-> **文件**：`LunarChinese.jar`（3,286,678 字节，固定文件名，不带版本号）
+> **文件**：`LunarChinese.jar`（3,287,434 字节，固定文件名，不带版本号）
 >
-> **SHA-256**：`452A0254DB29FD4F9AE58F1D453ADCF5FB2A1891F1176DDFAD19B191ADAD56AE`
+> **SHA-256**：`BCFCA9C8F4CA7982D14BAC0D6F1CE3C7166AE504226CB3E97A83775F0177897C`
 
 > **风险提示**：本项目是非官方第三方汉化，与 Moonsworth / Lunar Client 无关联。Lunar Client 服务条款对修改、翻译、反向工程和再分发有限制；公开分发或宣传前请自行确认授权。
 
@@ -154,5 +154,5 @@ jar 内含 ASM 字节码库（用于运行时注入翻译），部分杀软会�
 | 适用      | Lunar Client 1.8.9 (Forge) / v2.23.23-2648、v2.23.24-2648、canary 72ec502 |
 | 作者      | Trusler、Xi_mizuiro (XXXi)                                          |
 | 界面字体    | Noto Sans SC（SIL OFL 1.1，子集）                                       |
-| 文件大小    | 3,286,678 字节                                                      |
-| SHA-256 | `452A0254DB29FD4F9AE58F1D453ADCF5FB2A1891F1176DDFAD19B191ADAD56AE` |
+| 文件大小    | 3,287,434 字节                                                      |
+| SHA-256 | `BCFCA9C8F4CA7982D14BAC0D6F1CE3C7166AE504226CB3E97A83775F0177897C` |
