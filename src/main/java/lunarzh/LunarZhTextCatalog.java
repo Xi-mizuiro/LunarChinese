@@ -1,13 +1,11 @@
 package lunarzh;
 
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -336,38 +334,31 @@ public final class LunarZhTextCatalog {
             web.putAll(WEB_MAP);
             web.putAll(WEB_FILE);
             web.putAll(WEB_OVERRIDES);
-            BufferedWriter w = new BufferedWriter(new OutputStreamWriter(
-                    new FileOutputStream(f), StandardCharsets.UTF_8));
-            try {
-                w.write("# LunarChinese 语言文件");
-                w.write("\n");
-                w.write("# 语言表：key=中文");
-                w.write("\n");
-                w.write("# 网页 UI：web|English=中文");
-                w.write("\n");
-                w.write("# 以 # 开头为注释；换行/制表符/反斜杠/等号请写成 \\n \\t \\\\ \\=");
-                w.write("\n");
-                w.write("# 修改后重启游戏，或在「设置 - 语言文件」里点「重新加载」");
-                w.write("\n");
-                w.write("# 本文件共 " + lang.size() + " 条语言表译文、" + web.size() + " 条网页译文");
-                w.write("\n\n");
-                w.write("# ===== 语言表 =====\n");
-                for (Map.Entry<String, String> e : lang.entrySet()) {
-                    w.write(escapeLang(e.getKey()));
-                    w.write('=');
-                    w.write(escapeLang(e.getValue()));
-                    w.write('\n');
-                }
-                w.write("\n# ===== 网页 UI =====\n");
-                for (Map.Entry<String, String> e : web.entrySet()) {
-                    w.write(LANG_WEB_PREFIX);
-                    w.write(escapeLang(e.getKey()));
-                    w.write('=');
-                    w.write(escapeLang(e.getValue()));
-                    w.write('\n');
-                }
-            } finally {
-                w.close();
+            if (lang.isEmpty() && web.isEmpty()) {
+                LunarZhMod.log("language file export skipped: empty corpus");
+                return false;
+            }
+            StringBuilder sb = new StringBuilder(262144);
+            sb.append("# LunarChinese 语言文件\n");
+            sb.append("# 语言表：key=中文\n");
+            sb.append("# 网页 UI：web|English=中文\n");
+            sb.append("# 以 # 开头为注释；换行/制表符/反斜杠/等号请写成 \\n \\t \\\\ \\=\n");
+            sb.append("# 修改后重启游戏，或在「设置 - 语言文件」里点「重新加载」\n");
+            sb.append("# 本文件共 ").append(lang.size()).append(" 条语言表译文、")
+                    .append(web.size()).append(" 条网页译文\n\n");
+            sb.append("# ===== 语言表 =====\n");
+            for (Map.Entry<String, String> e : lang.entrySet()) {
+                sb.append(escapeLang(e.getKey())).append('=')
+                        .append(escapeLang(e.getValue())).append('\n');
+            }
+            sb.append("\n# ===== 网页 UI =====\n");
+            for (Map.Entry<String, String> e : web.entrySet()) {
+                sb.append(LANG_WEB_PREFIX).append(escapeLang(e.getKey())).append('=')
+                        .append(escapeLang(e.getValue())).append('\n');
+            }
+            if (!writeTextSafe(f, sb.toString())) {
+                LunarZhMod.log("language file export failed: safe write returned false");
+                return false;
             }
             LunarZhMod.log("language file exported: " + f.getAbsolutePath()
                     + " lang=" + lang.size() + " web=" + web.size());
@@ -431,6 +422,54 @@ public final class LunarZhTextCatalog {
             }
         } finally {
             in.close();
+        }
+    }
+
+    /**
+     * 安全写入文本：先写 .lunarzh.tmp 并 sync，再原子替换；原子替换失败时回退普通替换。
+     * 与 launcher.json 的写入策略一致，避免写入中断留下半截文件。
+     */
+    private static boolean writeTextSafe(File f, String text) {
+        File dir = f.getParentFile();
+        if (dir != null && !dir.isDirectory() && !dir.mkdirs()) {
+            return false;
+        }
+        File tmp = new File(f.getPath() + ".lunarzh.tmp");
+        FileOutputStream out = null;
+        try {
+            out = new FileOutputStream(tmp);
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            out.getFD().sync();
+            out.close();
+            out = null;
+            try {
+                java.nio.file.Files.move(tmp.toPath(), f.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (Throwable atomicFail) {
+                LunarZhMod.log("atomic replace failed, fallback: " + atomicFail);
+                if (f.isFile() && !f.delete()) {
+                    return false;
+                }
+                if (!tmp.renameTo(f)) {
+                    copyFile(tmp, f);
+                }
+            }
+            return true;
+        } catch (Throwable t) {
+            LunarZhMod.log("safe write failed: " + f + " " + t);
+            return false;
+        } finally {
+            if (out != null) {
+                try {
+                    out.close();
+                } catch (Throwable ignored) {
+                }
+            }
+            if (tmp.isFile()) {
+                tmp.delete();
+            }
         }
     }
 
@@ -763,10 +802,6 @@ public final class LunarZhTextCatalog {
     private static void saveOverrides() {
         try {
             File f = overridesFile();
-            File dir = f.getParentFile();
-            if (dir != null && !dir.isDirectory() && !dir.mkdirs()) {
-                return;
-            }
             JsonObject obj = new JsonObject();
             for (Map.Entry<String, String> e : OVERRIDES.entrySet()) {
                 obj.addProperty(e.getKey(), e.getValue());
@@ -775,12 +810,18 @@ public final class LunarZhTextCatalog {
                 obj.addProperty(WEB_PREFIX + e.getKey(), e.getValue());
             }
             String text = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(obj);
-            java.io.OutputStreamWriter w = new java.io.OutputStreamWriter(
-                    new java.io.FileOutputStream(f), StandardCharsets.UTF_8);
+            // 写前校验：保证落盘的始终是合法 JSON
             try {
-                w.write(text);
-            } finally {
-                w.close();
+                new JsonParser().parse(text);
+            } catch (Throwable bad) {
+                LunarZhMod.log("text overrides json invalid, skip save: " + bad);
+                return;
+            }
+            if (f.isFile()) {
+                copyFile(f, new File(f.getPath() + ".bak"));
+            }
+            if (!writeTextSafe(f, text)) {
+                LunarZhMod.log("text overrides save failed: safe write returned false");
             }
         } catch (Throwable t) {
             LunarZhMod.log("text overrides save failed: " + t);
