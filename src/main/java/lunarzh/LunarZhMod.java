@@ -1140,7 +1140,9 @@ public class LunarZhMod {
         if (m != null) {
             try {
                 Object r = m.invoke(null, text);
-                if (r instanceof String) {
+                // 桥接里的 translate() 查不到时会原样返回，不能把它当成"已翻译"直接 return，
+                // 否则下面的兜底表永远走不到。
+                if (r instanceof String && !text.equals(r)) {
                     return (String) r;
                 }
             } catch (Throwable ignored) {
