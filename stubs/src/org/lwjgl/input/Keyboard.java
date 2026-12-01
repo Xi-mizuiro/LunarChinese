@@ -7,6 +7,8 @@ public class Keyboard {
     public static final int KEY_BACK = 14;
     public static final int KEY_ENTER = 28;
     public static final int KEY_LCONTROL = 29;
+    public static final int KEY_LSHIFT = 42;
+    public static final int KEY_RSHIFT = 54;
     public static final int KEY_LEFT = 203;
     public static final int KEY_RIGHT = 205;
     public static final int KEY_HOME = 199;

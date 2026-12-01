@@ -22,6 +22,8 @@ public final class LunarZhConfig {
     public static volatile float yk = 0.0f;
     public static volatile boolean debug = false;
     public static volatile int openKey = 65;
+    /** true 时快捷键直接打开兼容界面（原 MC 风格）；false 打开新版 Lunar 风格主界面 */
+    public static volatile boolean compatGui = false;
     public static volatile int fontMode = LunarZhFont.MODE_DEFAULT;
     public static volatile String fontValue = "";
 
@@ -35,6 +37,7 @@ public final class LunarZhConfig {
     private static Property pYk;
     private static Property pDebug;
     private static Property pOpenKey;
+    private static Property pCompatGui;
     private static Property pFontMode;
     private static Property pFontValue;
     private static volatile boolean dirty = true;
@@ -56,6 +59,8 @@ public final class LunarZhConfig {
             pYk = cfg.get("general", "verticalOffset", 0.0, "垂直偏移补偿系数，0 为关闭", -3.0, 3.0);
             pDebug = cfg.get("general", "debugLog", false, "输出调试日志");
             pOpenKey = cfg.get("general", "openKey", 65, "打开设置界面的快捷键（LWJGL 键码，0 为关闭）");
+            pCompatGui = cfg.get("general", "compatGui", false,
+                    "快捷键直接打开兼容界面（原 MC 风格）；false 打开新版 Lunar 风格主界面。Shift+快捷键始终进兼容界面");
             pFontMode = cfg.get("font", "mode", 0, "字体模式：0 默认，1 系统字体，2 字体文件");
             pFontValue = cfg.get("font", "value", "", "系统字体名或字体文件绝对路径");
             enabled = pEnabled.getBoolean();
@@ -67,6 +72,7 @@ public final class LunarZhConfig {
             yk = (float) pYk.getDouble();
             debug = pDebug.getBoolean();
             openKey = pOpenKey.getInt();
+            compatGui = pCompatGui.getBoolean();
             fontMode = pFontMode.getInt();
             fontValue = pFontValue.getString();
             if (cfg.hasChanged()) {
@@ -91,6 +97,7 @@ public final class LunarZhConfig {
                 pYk.set((double) yk);
                 pDebug.set(debug);
                 pOpenKey.set(openKey);
+                pCompatGui.set(compatGui);
                 pFontMode.set(fontMode);
                 pFontValue.set(fontValue);
                 cfg.save();
@@ -113,6 +120,7 @@ public final class LunarZhConfig {
         yk = 0.0f;
         debug = false;
         openKey = 65;
+        compatGui = false;
         fontMode = LunarZhFont.MODE_DEFAULT;
         fontValue = "";
         save();

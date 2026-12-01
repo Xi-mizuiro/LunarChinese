@@ -1,3 +1,4 @@
 build/
 libs/*.jar
 *.class
+.build_utf8bom.ps1

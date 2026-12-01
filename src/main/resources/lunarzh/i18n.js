@@ -2049,10 +2049,22 @@
             if (!parent || parent.nodeType !== 1) return;
             if (SKIP_TAGS[parent.tagName]) return;
             if (parent.isContentEditable || (parent.closest && parent.closest('[contenteditable="true"]'))) return;
-            var old = n.nodeValue;
-            var r = translateText(old);
-            if (r !== null && r !== old.trim()) {
-                n.nodeValue = old.replace(old.trim(), r);
+            if (parent.closest && parent.closest('#lczh-root')) return;
+            var cur = n.nodeValue;
+            // 记住原文，MAP 更新后可重新翻译已渲染的中文，避免整页 reload
+            if (n.__lczhOut == null || cur !== n.__lczhOut) {
+                n.__lczhSrc = cur;
+            }
+            var src = n.__lczhSrc;
+            if (src == null) return;
+            var r = translateText(src);
+            if (r !== null) {
+                var out = src.replace(src.trim(), r);
+                n.__lczhOut = out;
+                if (cur !== out) n.nodeValue = out;
+            } else {
+                if (n.__lczhOut != null && cur === n.__lczhOut) n.nodeValue = src;
+                n.__lczhOut = null;
             }
         }
 
@@ -2060,6 +2072,7 @@
             if (!el || el.nodeType !== 1) return;
             // INPUT/TEXTAREA 不做文本替换，但 placeholder 需要翻译
             if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+            if (el.closest && el.closest('#lczh-root')) return;
             ['placeholder', 'title', 'aria-label'].forEach(function (a) {
                 var v = el.getAttribute && el.getAttribute(a);
                 if (!v) return;
@@ -2104,7 +2117,8 @@
             }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
         } catch (e) {
         }
-        setInterval(function () { scan(document.body); }, 2000);
+        window.__lczhRescan = function () { scan(document.body); };
+        setInterval(function () { scan(document.body); }, 5000);
         return 'ok';
     } catch (e) {
         return 'ERR ' + e.message;

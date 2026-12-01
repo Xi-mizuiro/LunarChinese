@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
@@ -27,14 +29,18 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import org.lwjgl.opengl.GL11;
 
 /**
  * 把中文语言表直接写进 Lunar 语言管理器的 JsonObject（内存注入），
  * 不依赖 lunar-lang.jar，也不依赖写死的混淆类名——运行时扫描 lunar.jar 的常量池自动定位。
  */
-@Mod(modid = "lunarzh", name = "Lunar Chinese", version = "3.2.0", clientSideOnly = true, acceptableRemoteVersions = "*", guiFactory = "lunarzh.LunarZhGuiFactory")
+@Mod(modid = "lunarzh", name = "Lunar Chinese", version = LunarZhMod.VERSION, clientSideOnly = true, acceptableRemoteVersions = "*", guiFactory = "lunarzh.LunarZhGuiFactory")
 public class LunarZhMod {
 
+
+    /** 模组版本，需与 build.ps1 里的 mcmod.info 保持一致 */
+    public static final String VERSION = "3.1.2Beta";
     private static final String LANG_TOKEN = "lang/lunar/";
     /** 旧 CJK 图集补丁（GL ERROR 1281 刷屏），agent 路线生效后关闭 */
     private static final boolean ENABLE_OLD_ATLAS = false;
@@ -157,6 +163,7 @@ public class LunarZhMod {
             return;
         }
         MinecraftForge.EVENT_BUS.register(this);
+        startWebThread();
         ensureAgentConfig();
         Thread discovery = new Thread(new Runnable() {
             @Override
@@ -335,7 +342,7 @@ public class LunarZhMod {
     private void injectFontIntoWebUi() {
         try {
             String screen = currentScreenName();
-            List<Object> browsers = findBrowsers();
+            List<Object> browsers = findBrowsersFast();
             if (browsers.isEmpty()) {
                 if (!screen.equals(lastScreenLogged)) {
                     lastScreenLogged = screen;
@@ -353,13 +360,13 @@ public class LunarZhMod {
                 int bid = System.identityHashCode(browser);
                 boolean isNew = bid != lastBrowserId;
                 if (isNew) lastBrowserId = bid;
-                String r = evalString(browser, INJECT_JS);
+                String r = evalString(browser, INJECT_JS); boolean fresh = "ok".equals(r);
                 evalString(browser, "window.__lczhOpts={web:" + LunarZhConfig.webI18n
                         + ",promo:" + LunarZhConfig.promo + "};");
                 evalString(browser, "window.__lczhWebOverrides="
                         + LunarZhTextCatalog.webOverridesJson() + ";");
                 String lz = localizeJs();
-                if (lz != null && LunarZhConfig.webI18n) {
+                if (lz != null && LunarZhConfig.webI18n && (fresh || !"1".equals(evalString(browser, "window.__lczhI18n?1:0")))) {
                     String zr = evalString(browser, lz);
                     if (zr != null && !zr.startsWith("already")) log("i18n " + bid + " => " + zr);
                 }
@@ -389,6 +396,529 @@ public class LunarZhMod {
             }
         } catch (Throwable t) {
             if (ticks < 40) log("inject deferred: " + t.getClass().getSimpleName());
+        }
+    }
+
+    // ---------- Web 设置面板 ----------
+
+    private String panelJs;
+
+    private String panelJs() {
+        if (panelJs == null) {
+            try {
+                byte[] b = readResource("/lunarzh/panel.js");
+                if (b != null) {
+                    panelJs = new String(b, java.nio.charset.StandardCharsets.UTF_8);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return panelJs;
+    }
+
+    /**
+     * 每 2 秒轮询：确保面板已注入、推送当前配置、取回用户操作。
+     * 只用 BrowserRegistry，不扫静态字段，避免每秒一次的深扫描造成卡顿。
+     */
+    /** 已失效的 Browser，只尝试一次，避免每次轮询都等满超时 */
+    private final java.util.Set<Object> deadBrowsers =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object, Boolean>());
+    /** findBrowsers 结果缓存，30 秒才重扫一次 */
+    private List<Object> webBrowsers;
+    private int webBrowserStamp = -10000;
+    /** MC 界面里点「设置」时置位，由 pollWeb 在 CEF 侧执行 window.__lczhOpen() */
+    public static volatile boolean requestWebPanel;
+    /** 语言表注入成功；启动动画据此决定何时收尾 */
+    public static volatile boolean translationReady;
+    /** 由 web 线程投递、客户端线程执行的 GUI 打开请求 */
+    private volatile String pendingGui;
+    private Thread webThread;
+    /** web 侧按需拉取的数据：文本分类、系统字体、操作反馈 */
+    private volatile String pendingTextCat; private volatile int pendingTextPage; private volatile int pendingTextSize = 50; private volatile String pendingTextQuery = "";
+    private volatile boolean pendingFontList;
+    /** 字体文件浏览器：待列目录；系统字体：待推送（含中文标注） */
+    private volatile String pendingFsDir;
+    private volatile boolean pendingSysFonts;
+    private volatile String webToast;
+
+    /**
+     * 每 2 秒轮询：一次 eval 内完成「检查面板 + 推状态 + 取命令」，
+     * 避免每个窗口三次同步 eval 累积延迟。
+     * Browser 来源用 findBrowsers()（它有多条兜底路径），结果缓存 30 秒，避免频繁深扫。
+     */
+    private void pollWeb() {
+        try {
+            if (webBrowsers == null || ticks - webBrowserStamp > 600) {
+                webBrowsers = findBrowsers();
+                webBrowserStamp = ticks;
+                log("pollWeb: browsers=" + webBrowsers.size());
+            }
+            if (webBrowsers.isEmpty()) return;
+            String state = webStateJson();
+            StringBuilder sb = new StringBuilder(512);
+            sb.append("(function(){try{")
+                    .append("if(!window.__lczhPanel)return '{\"need\":1}';")
+                    .append("window.__lczhState=").append(state).append(';');
+            // 文本列表 / 字体列表按需推送，不做常规轮询
+            String td = takeTextData();
+            if (td != null) {
+                sb.append("window.__lczhTextData=").append(td).append(';');
+            }
+            String fd = takeFontData();
+            if (fd != null) {
+                sb.append("window.__lczhFontData=").append(fd).append(';');
+            }
+            String fs = takeFsData();
+            if (fs != null) {
+                sb.append("window.__lczhFsData=").append(fs).append(';');
+            }
+            String sf = takeSysFonts();
+            if (sf != null) {
+                sb.append("window.__lczhSysFonts=").append(sf).append(';');
+            }
+            String toast = webToast;
+            if (toast != null) {
+                webToast = null;
+                sb.append("window.__lczhToast=")
+                        .append(new com.google.gson.JsonPrimitive(toast).toString()).append(';');
+            }
+            sb.append("if(window.__lczhApplyState)window.__lczhApplyState();")
+                    .append("var c=window.__lczhCmd||[];window.__lczhCmd=[];")
+                    .append("return JSON.stringify({cmds:c});")
+                    .append("}catch(e){return 'ERR '+e.message}})()");
+            String js = sb.toString();
+            String pj = panelJs();
+            boolean wantOpen = requestWebPanel;
+            for (Object b : webBrowsers) {
+                if (deadBrowsers.contains(b)) continue;
+                String r = evalString(b, js);
+                if (r == null || r.startsWith("evalFail")) {
+                    deadBrowsers.add(b);
+                    log("pollWeb: browser dead " + r);
+                    continue;
+                }
+                if (r.startsWith("{\"need\":1}")) {
+                    if (pj != null) {
+                        // 包一层 try/catch：面板脚本抛错时能拿到具体信息，而不是只看到 null
+                        int start = pj.indexOf("(function"); String script = start > 0 ? pj.substring(start) : pj; String ir = evalString(b, "(function(){try{return " + script
+                                + "}catch(e){return 'INJERR ' + e.message + ' @' + (e.lineNumber || '?')}})()");
+                        log("web panel inject => " + ir);
+                    }
+                } else {
+                    handleWebReply(r);
+                }
+                if (wantOpen) {
+                    evalString(b, "window.__lczhOpen&&window.__lczhOpen()");
+                }
+            }
+            if (wantOpen) {
+                requestWebPanel = false;
+                log("web panel opened by request");
+            }
+        } catch (Throwable t) {
+            log("pollWeb failed: " + t);
+        }
+    }
+
+    /** 网页设置页用的分类列表与名称 */
+    private String webCategoriesJson() {
+        StringBuilder sb = new StringBuilder("[");
+        List<String> cats = LunarZhTextCatalog.categories();
+        for (int i = 0; i < cats.size(); i++) {
+            String k = cats.get(i);
+            if (i > 0) sb.append(',');
+            sb.append("{k:'").append(k).append("',n:'")
+                    .append(LunarZhTextCatalog.categoryName(k)).append("'}");
+        }
+        return sb.append(']').toString();
+    }
+
+    private String webStateJson() {
+        StringBuilder sb = new StringBuilder(240);
+        sb.append("{version:'").append(VERSION).append('\'')
+                .append(",sha:'").append(LunarZhMeta.shortHash()).append('\'').append(",size:'").append(LunarZhMeta.sizeText()).append('\'').append(",cats:").append(webCategoriesJson()).append(",enabled:").append(LunarZhConfig.enabled)
+                .append(",webI18n:").append(LunarZhConfig.webI18n)
+                .append(",promo:").append(LunarZhConfig.promo)
+                .append(",hudLabels:").append(LunarZhConfig.hudLabels)
+                .append(",labels:").append(LunarZhConfig.labels)
+                .append(",keepEnglish:").append(LunarZhConfig.keepEnglish)
+                .append(",debug:").append(LunarZhConfig.debug).append(",compat:").append(LunarZhConfig.compatGui)
+                .append(",yk:").append(LunarZhConfig.yk)
+                .append(",openKey:").append(LunarZhConfig.openKey)
+                .append(",fontMode:").append(LunarZhConfig.fontMode)
+                .append(",fontValue:").append(jsonStr(LunarZhConfig.fontValue))
+                .append(",fontError:").append(jsonStr(LunarZhFont.active() ? LunarZhFont.error() : ""))
+                .append(",fontStatus:").append(jsonStr(LunarZhFont.active() ? LunarZhFont.status() : "Minecraft"))
+                .append(",langCount:").append(LunarZhTextCatalog.languageEntryCount()).append(",langFileCount:").append(LunarZhTextCatalog.languageFileOverrideCount()).append(",webCount:").append(LunarZhTextCatalog.webEntryCount())
+                .append('}');
+        return sb.toString();
+    }
+
+    /** 字符串转 JSON 字面量（带引号、已转义），供拼进 JS 使用 */
+    private static String jsonStr(String s) {
+        return new com.google.gson.JsonPrimitive(s == null ? "" : s).toString();
+    }
+
+    /** 文本列表按需推送（分类可能几百条，不做常规轮询） */
+    private String takeTextData() {
+        String cat = pendingTextCat;
+        if (cat == null) {
+            return null;
+        }
+        int reqPage = pendingTextPage; int reqSize = pendingTextSize; String reqQ = pendingTextQuery; pendingTextCat = null; pendingTextPage = 0; pendingTextSize = 50; pendingTextQuery = "";
+        try {
+            com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+            List<LunarZhTextCatalog.Entry> all = LunarZhTextCatalog.entries(cat); List<LunarZhTextCatalog.Entry> filtered = new ArrayList<LunarZhTextCatalog.Entry>(); String q = reqQ == null ? "" : reqQ.trim().toLowerCase(); for (LunarZhTextCatalog.Entry x : all) { if (q.length() == 0 || (x.en == null ? "" : x.en.toLowerCase()).contains(q) || (x.zh == null ? "" : x.zh.toLowerCase()).contains(q) || (x.path == null ? "" : x.path.toLowerCase()).contains(q)) filtered.add(x); } int total = filtered.size(); int size = reqSize <= 0 ? 50 : Math.min(200, reqSize); int page = reqPage < 0 ? 0 : reqPage; int from = Math.min(total, page * size); int to = Math.min(total, from + size); for (int i = from; i < to; i++) { LunarZhTextCatalog.Entry e = filtered.get(i);
+                com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+                o.addProperty("p", e.path);
+                o.addProperty("e", e.en);
+                o.addProperty("z", e.zh);
+                o.addProperty("o", e.overridden); o.addProperty("f", e.fileOverride); o.addProperty("r", e.reference);
+                arr.add(o);
+            }
+            com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+            root.addProperty("cat", cat); root.addProperty("page", page); root.addProperty("size", size); root.addProperty("total", total); root.addProperty("q", q);
+            root.add("items", arr);
+            log("web texts: " + cat + " page=" + page + " x" + arr.size() + "/" + total);
+            return root.toString();
+        } catch (Throwable t) {
+            log("takeTextData failed: " + t);
+            return null;
+        }
+    }
+
+    private String takeFontData() {
+        if (!pendingFontList) {
+            return null;
+        }
+        pendingFontList = false;
+        try {
+            com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+            root.addProperty("mode", LunarZhConfig.fontMode);
+            root.addProperty("value", LunarZhConfig.fontValue);
+            root.addProperty("current", LunarZhFont.active() ? LunarZhFont.status() : "Minecraft");
+            com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+            String[] fonts = LunarZhFont.systemFonts();
+            if (fonts != null) {
+                for (String f : fonts) {
+                    arr.add(f);
+                }
+            }
+            root.add("list", arr);
+            return root.toString();
+        } catch (Throwable t) {
+            log("takeFontData failed: " + t);
+            return null;
+        }
+    }
+
+    /** 字体文件目录：子目录在前、字体文件在后，各按名称排序 */
+    private String takeFsData() {
+        String d = pendingFsDir;
+        if (d == null) {
+            return null;
+        }
+        pendingFsDir = null;
+        try {
+            File dir = new File(d);
+            List<String> dirs = new ArrayList<String>();
+            List<String> files = new ArrayList<String>();
+            File[] fl = dir.listFiles();
+            if (fl != null) {
+                for (File f : fl) {
+                    if (f.isDirectory()) {
+                        dirs.add(f.getName());
+                    } else if (LunarZhFont.isFontFile(f)) {
+                        files.add(f.getName());
+                    }
+                }
+            }
+            java.util.Collections.sort(dirs, String.CASE_INSENSITIVE_ORDER);
+            java.util.Collections.sort(files, String.CASE_INSENSITIVE_ORDER);
+            com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+            for (String s : dirs) {
+                com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+                o.addProperty("n", s);
+                o.addProperty("d", true);
+                arr.add(o);
+            }
+            for (String s : files) {
+                com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+                o.addProperty("n", s);
+                o.addProperty("d", false);
+                arr.add(o);
+            }
+            com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+            root.addProperty("dir", dir.getAbsolutePath());
+            root.addProperty("parent", dir.getParent() == null ? "" : dir.getParent());
+            root.add("items", arr);
+            log("web fs: " + d + " x" + arr.size());
+            return root.toString();
+        } catch (Throwable t) {
+            log("takeFsData failed: " + t);
+            return null;
+        }
+    }
+
+    /** 系统字体 + 是否含中文字形，一次推完 */
+    private String takeSysFonts() {
+        if (!pendingSysFonts) {
+            return null;
+        }
+        pendingSysFonts = false;
+        try {
+            com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+            String[] fs = LunarZhFont.systemFonts();
+            if (fs != null) {
+                for (String f : fs) {
+                    com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+                    o.addProperty("n", f);
+                    // 系统字体列表不再逐个加载判断中文字形，避免打开时卡顿
+                    arr.add(o);
+                }
+            }
+            log("web sys fonts x" + arr.size());
+            return arr.toString();
+        } catch (Throwable t) {
+            log("takeSysFonts failed: " + t);
+            return null;
+        }
+    }
+
+    private void fsAction(JsonObject c) {
+        String act = c.get("act").getAsString();
+        if ("list".equals(act) && c.has("dir")) {
+            pendingFsDir = c.get("dir").getAsString();
+        } else if ("sys".equals(act)) {
+            pendingSysFonts = true;
+        } else if ("pick".equals(act) && c.has("path")) {
+            String p = c.get("path").getAsString();
+            LunarZhConfig.fontMode = LunarZhFont.MODE_FILE;
+            LunarZhConfig.fontValue = p;
+            LunarZhConfig.save();
+            webToast = "字体文件已应用";
+            log("web font file: " + p);
+        }
+    }
+
+    private void fetchWebData(JsonObject c) {
+        String what = c.get("what").getAsString();
+        if ("texts".equals(what)) { pendingTextPage = c.has("page") ? c.get("page").getAsInt() : 0; pendingTextSize = c.has("size") ? c.get("size").getAsInt() : 50; pendingTextQuery = c.has("q") ? c.get("q").getAsString() : "";
+            pendingTextCat = c.has("cat") ? c.get("cat").getAsString() : "web";
+        } else if ("fonts".equals(what)) {
+            pendingFontList = true;
+        }
+    }
+
+    private void saveWebText(JsonObject c) {
+        try {
+            String p = c.get("p").getAsString();
+            String v = c.has("v") ? c.get("v").getAsString() : ""; pendingTextPage = c.has("page") ? c.get("page").getAsInt() : 0; pendingTextSize = c.has("size") ? c.get("size").getAsInt() : 50; pendingTextQuery = c.has("q") ? c.get("q").getAsString() : "";
+            if (v.length() == 0) {
+                LunarZhTextCatalog.clearOverride(p);
+                webToast = "已恢复原文";
+            } else {
+                LunarZhTextCatalog.setOverride(p, v);
+                webToast = "已保存";
+            }
+            applyOverridesNow();
+            webForceTicks = 1;
+            pendingTextCat = c.has("cat") ? c.get("cat").getAsString() : "web";
+        } catch (Throwable t) {
+            webToast = "保存失败: " + t.getMessage();
+        }
+    }
+
+    private void applyWebFont(JsonObject c) {
+        try {
+            int mode = c.has("mode") ? c.get("mode").getAsInt() : LunarZhFont.MODE_DEFAULT;
+            String value = c.has("v") ? c.get("v").getAsString() : "";
+            LunarZhConfig.fontMode = mode;
+            LunarZhConfig.fontValue = value;
+            LunarZhConfig.save();
+            webToast = mode == LunarZhFont.MODE_DEFAULT ? "字体已恢复默认" : ("字体已设置: " + value);
+            pendingFontList = true;
+        } catch (Throwable t) {
+            webToast = "字体设置失败: " + t.getMessage();
+        }
+    }
+
+    private void webLangAction(String act) {
+        try {
+            if ("export".equals(act)) {
+                boolean ok = LunarZhTextCatalog.exportLanguageFile(true);
+                webToast = ok ? "已导出到 config/lunarzh.lang" : "导出失败";
+            } else if ("reload".equals(act)) {
+                int n = LunarZhTextCatalog.reloadLanguageFile();
+                webToast = "已重载 " + n + " 条";
+                webForceTicks = 1;
+            } else if ("count".equals(act)) {
+                webToast = "语言表 " + LunarZhTextCatalog.languageEntryCount()
+                        + " 条，文件覆盖 " + LunarZhTextCatalog.languageFileOverrideCount() + " 条";
+            }
+        } catch (Throwable t) {
+            webToast = "操作失败: " + t.getMessage();
+        }
+    }
+
+    private void handleWebReply(String raw) {
+        try {
+            JsonElement root = new JsonParser().parse(raw);
+            if (!root.isJsonObject()) return;
+            JsonObject o = root.getAsJsonObject();
+            if (!o.has("cmds")) return;
+            for (JsonElement e : o.getAsJsonArray("cmds")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject c = e.getAsJsonObject();
+                if (!c.has("k")) continue;
+                String k = c.get("k").getAsString();
+                if ("toggle".equals(k) && c.has("key")) {
+                    toggleWebKey(c.get("key").getAsString());
+                } else if ("set".equals(k) && c.has("key") && c.has("v")) {
+                    setWebKey(c.get("key").getAsString(), c.get("v"));
+                } else if ("open".equals(k) && c.has("gui")) {
+                    openWebTarget(c.get("gui").getAsString());
+                } else if ("fetch".equals(k) && c.has("what")) {
+                    fetchWebData(c);
+                } else if ("text".equals(k) && c.has("p")) {
+                    saveWebText(c);
+                } else if ("font".equals(k)) {
+                    applyWebFont(c);
+                } else if ("lang".equals(k) && c.has("act")) {
+                    webLangAction(c.get("act").getAsString());
+                } else if ("fs".equals(k) && c.has("act")) {
+                    fsAction(c);
+                }
+            }
+        } catch (Throwable t) {
+            log("web cmd parse failed: " + t);
+        }
+    }
+
+    /**
+     * 把所有 web 交互搬到后台线程。
+     * evalString 内部是 future.get(800ms) 同步等待，放在客户端线程里会周期性卡顿。
+     */
+    private void startWebThread() {
+        if (webThread != null) {
+            return;
+        }
+        webThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                int n = 0;
+                while (true) {
+                    try {
+                        Thread.sleep(600L);
+                        // 关闭翻译时也要保持 web 面板可操作
+                        pollWeb();
+                        if (pendingTextCat != null || pendingFontList || pendingFsDir != null || pendingSysFonts) { Thread.sleep(100L); pollWeb(); } if (++n % 8 == 0 || webForceTicks > 0) {
+                            webForceTicks = 0;
+                            injectFontIntoWebUi();
+                        }
+                    } catch (InterruptedException e) {
+                        return;
+                    } catch (Throwable t) {
+                        log("web thread: " + t);
+                    }
+                }
+            }
+        }, "lunarzh-web");
+        webThread.setDaemon(true);
+        webThread.start();
+        log("web thread started");
+    }
+
+    /** web 线程投递过来的 GUI 请求，回到客户端线程执行 */
+    private void drainPendingGui() {
+        String g = pendingGui;
+        if (g == null) {
+            return;
+        }
+        pendingGui = null;
+        try {
+            Object cs = mcCurrentScreen();
+            GuiScreen parent = cs instanceof GuiScreen ? (GuiScreen) cs : null;
+            GuiScreen target = null;
+            if ("text".equals(g)) {
+                target = new LunarZhTextGui(parent);
+            } else if ("font".equals(g)) {
+                target = new LunarZhFontGui(parent);
+            } else if ("lang".equals(g)) {
+                target = new LunarZhLangFileGui(parent);
+            }
+            if (target != null) {
+                Minecraft.func_71410_x().func_147108_a(target);
+                log("pending gui opened: " + g);
+            }
+        } catch (Throwable t) {
+            log("pending gui failed: " + t);
+        }
+    }
+
+    private void toggleWebKey(String key) {
+        if ("enabled".equals(key)) {
+            LunarZhConfig.enabled = !LunarZhConfig.enabled;
+        } else if ("webI18n".equals(key)) {
+            LunarZhConfig.webI18n = !LunarZhConfig.webI18n;
+        } else if ("promo".equals(key)) {
+            LunarZhConfig.promo = !LunarZhConfig.promo;
+        } else if ("hudLabels".equals(key)) {
+            LunarZhConfig.hudLabels = !LunarZhConfig.hudLabels;
+        } else if ("labels".equals(key)) {
+            LunarZhConfig.labels = !LunarZhConfig.labels;
+        } else if ("keepEnglish".equals(key)) {
+            LunarZhConfig.keepEnglish = !LunarZhConfig.keepEnglish;
+        } else if ("compat".equals(key)) { LunarZhConfig.compatGui = !LunarZhConfig.compatGui; } else if ("reset".equals(key)) { LunarZhConfig.reset(); } else if ("debug".equals(key)) {
+            LunarZhConfig.debug = !LunarZhConfig.debug;
+        } else {
+            return;
+        }
+        LunarZhConfig.save();
+        log("web toggle " + key + " -> " + webKeyValue(key));
+    }
+
+    private void setWebKey(String key, JsonElement v) {
+        if ("yk".equals(key)) {
+            LunarZhConfig.yk = (float) v.getAsDouble();
+        } else if ("openKey".equals(key)) {
+            LunarZhConfig.openKey = v.getAsInt();
+        } else {
+            return;
+        }
+        LunarZhConfig.save();
+        log("web set " + key + " = " + v.getAsString());
+    }
+
+    private boolean webKeyValue(String key) {
+        if ("enabled".equals(key)) return LunarZhConfig.enabled;
+        if ("webI18n".equals(key)) return LunarZhConfig.webI18n;
+        if ("promo".equals(key)) return LunarZhConfig.promo;
+        if ("hudLabels".equals(key)) return LunarZhConfig.hudLabels;
+        if ("labels".equals(key)) return LunarZhConfig.labels;
+        if ("keepEnglish".equals(key)) return LunarZhConfig.keepEnglish;
+        if ("debug".equals(key)) return LunarZhConfig.debug; if ("compat".equals(key)) return LunarZhConfig.compatGui;
+        return false;
+    }
+
+    /** web 面板的「打开」动作：MC 子界面必须在客户端线程切换，链接走浏览器 */
+    private void openWebTarget(String what) {
+        if ("repo".equals(what)) {
+            LunarZhMeta.openUrl(LunarZhMeta.URL_REPO);
+            return;
+        }
+        if ("a1".equals(what)) {
+            LunarZhMeta.openUrl(LunarZhMeta.URL_AUTHOR1);
+            return;
+        }
+        if ("a2".equals(what)) {
+            LunarZhMeta.openUrl(LunarZhMeta.URL_AUTHOR2);
+            return;
+        }
+        // MC 子界面必须回客户端线程打开：这里只投递，由 drainPendingGui 执行
+        if ("text".equals(what) || "font".equals(what) || "lang".equals(what)) {
+            pendingGui = what;
+            log("pending gui queued: " + what);
         }
     }
 
@@ -492,7 +1022,12 @@ public class LunarZhMod {
                 return;
             }
             Object screen = event.getClass().getField("gui").get(event);
-            Minecraft.func_71410_x().func_147108_a(new LunarZhConfigGui((GuiScreen) screen));
+            GuiScreen from = (GuiScreen) screen;
+            if (LunarZhConfig.compatGui) {
+                Minecraft.func_71410_x().func_147108_a(new LunarZhConfigGui(from));
+            } else {
+                Minecraft.func_71410_x().func_147108_a(new LunarZhHomeGui(from));
+            }
         } catch (Throwable t) {
             log("open config failed: " + t);
         }
@@ -624,6 +1159,23 @@ public class LunarZhMod {
     }
 
     /** 收集当前可见屏幕持有的 Browser：当前 Screen 的字段图 + OSR 单例（类名按常量池 token 动态定位） */
+    /** 优先使用 Browser 构造器登记的实例，避免每 6 秒深扫全部类 */
+    private List<Object> findBrowsersFast() {
+        List<Object> out = new ArrayList<Object>();
+        try {
+            ClassLoader cl = getClass().getClassLoader();
+            Class<?> browserClass = Class.forName("com.moonsworth.webosr.wrappers.Browser", false, cl);
+            for (Object o : lunarzh.BrowserRegistry.ALL) {
+                if (browserClass.isInstance(o) && !out.contains(o)) out.add(o);
+            }
+        } catch (Throwable ignored) {
+        }
+        if (out.isEmpty()) {
+            return findBrowsers();
+        }
+        return out;
+    }
+
     private List<Object> findBrowsers() {
         List<Object> out = new ArrayList<Object>();
         try {
@@ -1267,6 +1819,9 @@ public class LunarZhMod {
         tickConfigButton();
         handleOpenKey();
         ticks++;
+        checkIntro();
+        tickIntroExit();
+        drainPendingGui();
         if (ticks % 20 == 0) LunarZhConfig.tick();
         if (LunarZhConfig.enabled != lastEnabled) {
             lastEnabled = LunarZhConfig.enabled;
@@ -1279,15 +1834,8 @@ public class LunarZhMod {
             }
         }
         if (!LunarZhConfig.enabled) return;
-        if (webForceTicks > 0 && ticks % 10 == 0) {
-            webForceTicks -= 10;
-            injectFontIntoWebUi();
-        }
         if (ticks % 20 != 0) return;
         if (discoveryFailed && ticks > 20 * 60) return;
-        if (manager != null && injected && ticks % 100 == 0) {
-            injectFontIntoWebUi();
-        }
         if (injected && ENABLE_OLD_ATLAS) tickCjk();
         try {
             if (manager == null && !discover()) return;
@@ -1299,6 +1847,7 @@ public class LunarZhMod {
             if (apply()) {
                 if (!injected) log("injected (" + manager.getClass().getName() + ")");
                 injected = true;
+                translationReady = true;
                 stableChecks = 0;
             }
         } catch (Throwable t) {
@@ -1307,6 +1856,91 @@ public class LunarZhMod {
     }
 
     /** 主菜单/任意界面按快捷键打开设置 */
+    // ---------- 启动汉化动画 ----------
+
+    /** 主菜单需要稳定这么多 tick 才算「加载真正结束」，避免加载界面一闪而过时误触发 */
+    private static final int INTRO_STABLE_TICKS = 20;
+    private boolean introDone;
+    private boolean introPending;
+    private Object introCandidate;
+    private int introStableTicks;
+
+    /**
+     * 检测主菜单出现，用一个独立 GuiScreen 播放动画。
+     * 不在主菜单上叠画：Lunar 用 mixin 改写了主菜单渲染，Forge 的 DrawScreenEvent 收不到。
+     */
+    private void checkIntro() {
+        if (introDone || introPending) {
+            return;
+        }
+        try {
+            Object cs = mcCurrentScreen();
+            if (cs instanceof LunarZhIntroGui) {
+                return;
+            }
+            if (cs == null) {
+                introCandidate = null;
+                introStableTicks = 0;
+                return;
+            }
+            String n = cs.getClass().getName();
+            if (isIntroExcluded(n)) {
+                introCandidate = null;
+                introStableTicks = 0;
+                return;
+            }
+            if (cs != introCandidate) {
+                introCandidate = cs;
+                introStableTicks = 0;
+                return;
+            }
+            introStableTicks++;
+            if (introStableTicks < INTRO_STABLE_TICKS) {
+                return;
+            }
+            introPending = true;
+            GuiScreen parent = cs instanceof GuiScreen ? (GuiScreen) cs : null;
+            log("intro: play over " + n);
+            Minecraft.func_71410_x().func_147108_a(new LunarZhIntroGui(parent));
+        } catch (Throwable t) {
+            introDone = true;
+            log("intro failed: " + t);
+        }
+    }
+
+    /** 播放结束（或被打断）时收尾，保证只播一次 */
+    private void tickIntroExit() {
+        if (!introPending || introDone) {
+            return;
+        }
+        try {
+            Object cs = mcCurrentScreen();
+            if (!(cs instanceof LunarZhIntroGui)) {
+                if (cs != null) {
+                    introDone = true;
+                    log("intro: interrupted");
+                }
+                return;
+            }
+            LunarZhIntroGui g = (LunarZhIntroGui) cs;
+            g.update();
+            if (g.expired()) {
+                introDone = true;
+                log("intro: done");
+                Minecraft.func_71410_x().func_147108_a(g.parent());
+            }
+        } catch (Throwable t) {
+            introDone = true;
+            log("intro exit failed: " + t);
+        }
+    }
+
+    private static boolean isIntroExcluded(String n) {
+        return n.contains("Loading") || n.contains("Splash") || n.contains("Progress")
+                || n.contains("Connecting") || n.contains("Login") || n.contains("LunarZh")
+                || n.contains("Resource") || n.contains("Error") || n.contains("Fatal");
+    }
+
     private void handleOpenKey() {
         int key = LunarZhConfig.openKey;
         if (key <= 0) {
@@ -1314,16 +1948,33 @@ public class LunarZhMod {
             return;
         }
         boolean down;
+        boolean shift;
         try {
             down = org.lwjgl.input.Keyboard.isKeyDown(key);
+            shift = org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_LSHIFT)
+                    || org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_RSHIFT);
         } catch (Throwable t) {
             return;
         }
         if (down && !openKeyDown) {
             openKeyDown = true;
             Object screen = mcCurrentScreen();
-            if (screen == null || !screen.getClass().getName().startsWith("lunarzh.")) {
-                Minecraft.func_71410_x().func_147108_a(new LunarZhConfigGui((GuiScreen) screen));
+            if (screen != null && screen.getClass().getName().startsWith("lunarzh.")) {
+                return;
+            }
+            GuiScreen parent = (GuiScreen) screen;
+            // 菜单里（无世界）按快捷键 -> web 全屏设置；Shift 或 compatGui -> MC 兼容界面；游戏内 -> HomeGui
+            boolean inMenu = screen != null && (screen.getClass().getName().startsWith("com.moonsworth.lunar.legacy.wrapper") || screen.getClass().getName().contains("MainMenu"));
+            if (!shift && !LunarZhConfig.compatGui && inMenu) {
+                log("open web full settings");
+                requestWebPanel = true;
+                Minecraft.func_71410_x().func_147108_a(null);
+            } else if (shift || LunarZhConfig.compatGui) {
+                log("open compat gui (shift=" + shift + ")");
+                Minecraft.func_71410_x().func_147108_a(new LunarZhConfigGui(parent));
+            } else {
+                log("open home gui");
+                Minecraft.func_71410_x().func_147108_a(new LunarZhHomeGui(parent));
             }
         } else if (!down) {
             openKeyDown = false;
@@ -1573,7 +2224,7 @@ public class LunarZhMod {
             String json = LunarZhTextCatalog.webOverridesJson();
             for (Object browser : inst.findBrowsers()) {
                 inst.evalString(browser, "window.__lczhWebOverrides=" + json
-                        + ";if(window.__lczhApplyOverrides)window.__lczhApplyOverrides();");
+                        + ";if(window.__lczhApplyOverrides)window.__lczhApplyOverrides();if(window.__lczhRescan)window.__lczhRescan();");
             }
         } catch (Throwable ignored) {
         }

@@ -65,7 +65,7 @@ Copy-Item -Path (Join-Path $AsmTmp "org") -Destination (Join-Path $Stage "org") 
 
 # 6. 元数据
 $mcmod = @'
-[{"modid":"lunarzh","name":"LunarChinese","description":"Native Simplified Chinese localization for Lunar Client 1.8.9 (language table injection, web UI translation and CFont replacement).","version":"3.2.0","mcversion":"1.8.9","authorList":["Trusler, Xi_mizuiro"],"credits":"Trusler / Xi_mizuiro (XXXi)","clientSideOnly":true}]
+[{"modid":"lunarzh","name":"LunarChinese","description":"Native Simplified Chinese localization for Lunar Client 1.8.9 (language table injection, web UI translation and CFont replacement).","version":"3.1.2Beta","mcversion":"1.8.9","authorList":["Trusler, Xi_mizuiro"],"credits":"Trusler / Xi_mizuiro (XXXi)","clientSideOnly":true}]
 '@
 [IO.File]::WriteAllText((Join-Path $Stage "mcmod.info"), $mcmod, (New-Object System.Text.UTF8Encoding($false)))
 

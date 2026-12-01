@@ -59,6 +59,12 @@ public class GL11 {
     public static void glColor4f(float red, float green, float blue, float alpha) {
     }
 
+    public static void glTranslatef(float x, float y, float z) {
+    }
+
+    public static void glScalef(float x, float y, float z) {
+    }
+
     public static void glBindTexture(int target, int texture) {
     }
 

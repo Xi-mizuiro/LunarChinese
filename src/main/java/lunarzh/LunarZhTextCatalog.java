@@ -380,7 +380,7 @@ public final class LunarZhTextCatalog {
         searchQuery = "";
         LunarZhMod.applyOverridesNow();
         LunarZhMod.refreshWebOverrides();
-        LunarZhMod.refreshLanguageUi();
+
         return LANGUAGE_FILE.size() + WEB_FILE.size();
     }
 
@@ -732,7 +732,7 @@ public final class LunarZhTextCatalog {
         searchQuery = "";
         LunarZhMod.applyOverridesNow();
         LunarZhMod.refreshWebOverrides();
-        LunarZhMod.refreshLanguageUi();
+
     }
 
     public static void applyOverrides(JsonObject target) {
