@@ -76,6 +76,8 @@ public final class LunarZhBridge {
         putExact("LUNAR OPTIONS...", "Lunar 选项...");
         putExact("LUNAR OPTIONS", "Lunar 选项");
         putExact("LUNAR OPTIONS…", "Lunar 选项…");
+        // 暂停菜单的多人游戏入口（Lunar 写死在 GuiButton 里的英文）
+        putExact("MULTIPLAYER", "多人游戏");
         putExact("SHOW BLOOD PARTICLES", "显示血液粒子");
         putExact("NONE", "无");
         // Replay 相关按钮（ReplayMod 的 MC 按钮和 Lunar 原生按钮都会命中）
