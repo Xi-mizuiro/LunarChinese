@@ -1,9 +1,9 @@
 {
   "stable": "3.2.1",
   "stableUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.2.1",
-  "beta": "3.3.1Beta5",
-  "betaUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.1Beta5",
-  "notes": "更新检查支持多版本列表选择",
+  "beta": "3.3.1Beta6",
+  "betaUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.1Beta6",
+  "notes": "更新检查增加冷却与结果反馈",
   "game": "1.8.9",
   "tested": "Lunar Client 1.8.9 v2.23.26-2649 / canary 0cea5e8",
   "compatible": "Lunar Client 1.8.9 Forge v2.23.23-2648 及以上 2.23.x"
