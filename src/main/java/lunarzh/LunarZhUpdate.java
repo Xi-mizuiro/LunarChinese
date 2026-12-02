@@ -15,9 +15,13 @@ import com.google.gson.JsonParser;
  */
 public final class LunarZhUpdate {
 
+    private static final String RELEASES = "https://github.com/Xi-mizuiro/LunarChinese/releases";
+    /** 国内网络下 jsDelivr 的 fastly / gcore / testingcf 镜像可用，raw 作为最后兜底 */
     private static final String[] SOURCES = {
-            "https://raw.githubusercontent.com/Xi-mizuiro/LunarChinese/main/update.json",
-            "https://cdn.jsdelivr.net/gh/Xi-mizuiro/LunarChinese@main/update.json"
+            "https://fastly.jsdelivr.net/gh/Xi-mizuiro/LunarChinese@main/update.json",
+            "https://gcore.jsdelivr.net/gh/Xi-mizuiro/LunarChinese@main/update.json",
+            "https://testingcf.jsdelivr.net/gh/Xi-mizuiro/LunarChinese@main/update.json",
+            "https://raw.githubusercontent.com/Xi-mizuiro/LunarChinese/main/update.json"
     };
 
     public static volatile boolean checking;
@@ -77,6 +81,10 @@ public final class LunarZhUpdate {
                 latest = opt(o, "version");
                 url = opt(o, "url");
                 notes = opt(o, "notes");
+                // 只接受本仓库的发布页，避免镜像内容被篡改后跳到别处
+                if (!url.startsWith("https://github.com/Xi-mizuiro/LunarChinese/releases/")) {
+                    url = RELEASES;
+                }
                 if (latest.length() == 0) {
                     error = "清单缺少版本号";
                 }

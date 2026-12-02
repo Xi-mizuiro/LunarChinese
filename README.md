@@ -252,8 +252,8 @@ flowchart LR
 | --- | --- |
 | 文件 | `LunarChinese.jar` |
 | 版本 | `3.3.1Beta3` |
-| 大小 | `3,316,775` 字节 |
-| SHA-256 | `DB896BC16ACDE45F3B47E1E4CA0BA524F32D4CB5D304E79A15F24D9B32E00F56` |
+| 大小 | `3,316,927` 字节 |
+| SHA-256 | `AAE881280D0142815C1FC879F919B9014F0AA5FD02B8CA638F2F3D341D8ED364` |
 
 本表对应 3.3.1 Beta3 发布包；Releases 页的历史版本和最新附件可能有不同的校验值，请以对应 Release 的附件为准。
 
