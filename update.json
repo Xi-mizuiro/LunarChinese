@@ -1,0 +1,8 @@
+{
+  "version": "3.3.1Beta3",
+  "url": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.1Beta3",
+  "notes": "新增启动更新检查与手动检查更新",
+  "game": "1.8.9",
+  "tested": "Lunar Client 1.8.9 v2.23.26-2649 / canary 0cea5e8",
+  "compatible": "Lunar Client 1.8.9 Forge v2.23.23-2648 及以上 2.23.x"
+}

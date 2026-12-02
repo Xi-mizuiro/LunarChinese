@@ -6,6 +6,7 @@ import java.util.Locale;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiConfirmOpenLink;
 import net.minecraft.client.gui.GuiScreen;
 
 /** LunarChinese 设置界面：左右分栏紧凑排列，屏幕底部显示版本、校验值与作者 */
@@ -29,6 +30,7 @@ public class LunarZhConfigGui extends GuiScreen {
     private GuiButton bFont;
     private GuiButton bLang;
     private GuiButton bWebBeta;
+    private GuiButton bCheck;
     private boolean webBetaAvailable;
     private int ykIndex = 2;
     private int keyIndex = 0;
@@ -94,14 +96,16 @@ public class LunarZhConfigGui extends GuiScreen {
         field_146292_n.add(bFont);
         field_146292_n.add(bLang);
         int bottom = startY + rows * step + 8;
-        int bw = Math.min(100, (width - 16) / 3 - 4);
-        int total = bw * 3 + 8;
+        int bw = Math.min(92, (width - 20) / 4 - 4);
+        int total = bw * 4 + 12;
         int bx = cx - total / 2;
         field_146292_n.add(new GuiButton(20, bx, bottom, bw, 20, "恢复默认"));
-        bWebBeta = new GuiButton(22, bx + bw + 4, bottom, bw, 20, "网页设置 Beta");
+        bWebBeta = new GuiButton(22, bx + (bw + 4), bottom, bw, 20, "网页设置 Beta");
         bWebBeta.field_146125_m = webBetaAvailable;
         field_146292_n.add(bWebBeta);
-        field_146292_n.add(new GuiButton(21, bx + (bw + 4) * 2, bottom, bw, 20, "完成"));
+        bCheck = new GuiButton(23, bx + (bw + 4) * 2, bottom, bw, 20, "检查更新");
+        field_146292_n.add(bCheck);
+        field_146292_n.add(new GuiButton(21, bx + (bw + 4) * 3, bottom, bw, 20, "完成"));
         refresh();
     }
 
@@ -123,6 +127,37 @@ public class LunarZhConfigGui extends GuiScreen {
             bWebBeta.field_146126_j = "网页设置 Beta";
             bWebBeta.field_146125_m = webBetaAvailable;
         }
+        if (bCheck != null) {
+            bCheck.field_146126_j = checkLabel();
+        }
+    }
+
+    /** 检查更新按钮文字随异步状态变化 */
+    private static String checkLabel() {
+        if (LunarZhUpdate.checking) {
+            return "检查中...";
+        }
+        if (LunarZhUpdate.hasUpdate()) {
+            return "发现新版本";
+        }
+        return "检查更新";
+    }
+
+    /** 更新检查状态文案，未检查过时不显示 */
+    private static String updateStatus() {
+        if (LunarZhUpdate.checking) {
+            return "正在检查更新...";
+        }
+        if (LunarZhUpdate.error.length() > 0) {
+            return "检查更新失败：" + LunarZhUpdate.error;
+        }
+        if (!LunarZhUpdate.checked) {
+            return null;
+        }
+        if (LunarZhUpdate.hasUpdate()) {
+            return "发现新版本 " + LunarZhUpdate.latest + "，点击按钮打开发布页";
+        }
+        return "已是最新版本";
     }
 
     private static String label(String name, boolean on) {
@@ -221,6 +256,14 @@ public class LunarZhConfigGui extends GuiScreen {
                     field_146297_k.func_147108_a(null);
                 }
                 return;
+            case 23:
+                if (LunarZhUpdate.hasUpdate() && LunarZhUpdate.url.length() > 0) {
+                    field_146297_k.func_147108_a(new GuiConfirmOpenLink(this, LunarZhUpdate.url, 0, true));
+                } else {
+                    LunarZhUpdate.checkAsync();
+                }
+                refresh();
+                return;
             default:
                 return;
         }
@@ -241,12 +284,23 @@ public class LunarZhConfigGui extends GuiScreen {
         func_73732_a(fr, hint, cx, 36, LunarZhConfig.enabled ? 0xA0A0A0 : 0xFFB060);
         func_73732_a(fr, webBetaAvailable ? "Beta 网页设置不稳定，仅主菜单可用" : "网页设置 Beta 仅主菜单可用",
                 cx, 48, webBetaAvailable ? 0xE0B060 : 0x808080);
+        if (bCheck != null) {
+            bCheck.field_146126_j = checkLabel();
+        }
         if (twoColumns) {
             Gui.func_73734_a(cx, startY - 12, cx + 1, startY + 6 * step - 4, 0x30FFFFFF);
             fr.func_78276_b("翻译开关", leftX + 2, startY - 11, 0x909090);
             fr.func_78276_b("选项与工具", rightX + 2, startY - 11, 0x909090);
         }
         super.func_73863_a(mouseX, mouseY, partialTicks);
+        if (field_146295_m >= 320) {
+            String status = updateStatus();
+            if (status != null) {
+                int color = LunarZhUpdate.hasUpdate() ? 0x60E0A0
+                        : (LunarZhUpdate.error.length() > 0 ? 0xC06060 : 0x909090);
+                func_73732_a(fr, status, cx, field_146295_m - 46, color);
+            }
+        }
         drawCornerInfo(fr);
     }
 

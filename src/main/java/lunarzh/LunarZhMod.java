@@ -40,7 +40,7 @@ public class LunarZhMod {
 
 
     /** 模组版本，需与 build.ps1 里的 mcmod.info 保持一致 */
-    public static final String VERSION = "3.3.1Beta2";
+    public static final String VERSION = "3.3.1Beta3";
     private static final String LANG_TOKEN = "lang/lunar/";
     /** 旧 CJK 图集补丁（GL ERROR 1281 刷屏），agent 路线生效后关闭 */
     private static final boolean ENABLE_OLD_ATLAS = false;
@@ -827,6 +827,9 @@ public class LunarZhMod {
         webThread.setDaemon(true);
         webThread.start();
         log("web thread started");
+        if (LunarZhConfig.updateCheck) {
+            LunarZhUpdate.checkAsync();
+        }
     }
 
     /** web 线程投递过来的 GUI 请求，回到客户端线程执行 */

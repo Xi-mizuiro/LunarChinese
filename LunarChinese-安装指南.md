@@ -1,19 +1,23 @@
-# LunarChinese 3.3.1 Beta2 安装指南
+# LunarChinese 3.3.1 Beta3 安装指南
 
 Lunar Client 1.8.9 简体中文汉化模组・作者：Trusler、Xi_mizuiro (XXXi)
 
-3.1.0 沿用 2.2 的翻译资源与兼容逻辑，新增设置中心、自定义文本、字体选择和可编辑语言文件；3.1.1 补文件写入安全；3.3.0 Beta 新增网页版完整设置页、Lunar 风格主界面和快捷面板，自定义文本改为分类侧边栏加双列表格；3.3.1 Beta2 暂时下线网页设置，仅保留原版设置里的 Beta 入口，修复游戏内容器界面抢画面问题，并让点击 Beta 后立即显示网页。发布前建议按本指南本机验证一次。
+3.1.0 沿用 2.2 的翻译资源与兼容逻辑，新增设置中心、自定义文本、字体选择和可编辑语言文件；3.1.1 补文件写入安全；3.3.0 Beta 新增网页版完整设置页、Lunar 风格主界面和快捷面板，自定义文本改为分类侧边栏加双列表格；3.3.1 Beta3 新增启动更新检查和手动检查更新，暂时下线网页设置，仅保留原版设置里的 Beta 入口，修复游戏内容器界面抢画面问题，并让点击 Beta 后立即显示网页。发布前建议按本指南本机验证一次。
 >
-> **文件**：`LunarChinese.jar`（3,312,104 字节，固定文件名，不带版本号）
+> **文件**：`LunarChinese.jar`（3,316,775 字节，固定文件名，不带版本号）
 >
-> **SHA-256**：`35FB489CDD4224B1183BC758F519FA277122876EB9670BF386AE2503FA5E01AD`
+> **SHA-256**：`DB896BC16ACDE45F3B47E1E4CA0BA524F32D4CB5D304E79A15F24D9B32E00F56`
 
 > **风险提示**：本项目是非官方第三方汉化，与 Moonsworth / Lunar Client 无关联。Lunar Client 服务条款对修改、翻译、反向工程和再分发有限制；公开分发或宣传前请自行确认授权。
 
 ***
 
-## 3.3.1 Beta2 更新
+## 3.3.1 Beta3 更新
 
+- 新增启动后自动检查更新，原版设置底部增加「检查更新」按钮；只读取仓库根目录的 `update.json`，不上传数据，可用 `general.updateCheck=false` 关闭。
+- 点击「发现新版本」会打开系统确认框，确认后跳转 GitHub Releases 发布页。
+- 测试游戏版本：Lunar Client 1.8.9 (v2.23.26-2649) / canary 0cea5e8。
+- 兼容版本：Lunar Client 1.8.9 Forge v2.23.23-2648 及以上 2.23.x；更早版本未验证。
 - 网页设置暂时下线：不再由 `F7` 或悬浮按钮直接打开，只能从原版设置里的「网页设置 Beta」进入，且仅限主菜单。
 - 网页设置标注 Beta 不稳定；快捷面板暂时隐藏。
 - 原版设置底部信息改为居中，避免与右下角 Lunar 图标重叠。
@@ -102,7 +106,7 @@ Lunar Client 1.8.9 简体中文汉化模组・作者：Trusler、Xi_mizuiro (XXX
 ## 装好后会是什么样
 
 - 主菜单、暂停菜单、设置页、回放页面等界面都会显示中文。
-- 模组列表里能看到 `LunarChinese 3.3.1Beta2`。
+- 模组列表里能看到 `LunarChinese 3.3.1Beta3`。
 - 聊天、玩家名、服务器名和部分专有名词保留原文，属正常现象。
 
 ***
@@ -127,14 +131,14 @@ mods 目录里存在多个 LunarChinese 版本。删除旧版本（如 `LunarChi
 
 **Q3：能用在别的 Lunar 版本上吗？**
 
-2.2 已按描述符匹配关键方法，`v2.23.23-2648`、`v2.23.24-2648` 和 canary `72ec502` 实测可用。2.2.1 沿用这套逻辑。但 Lunar 大版本更新仍可能改类结构，遇到进游戏没汉化或崩溃，先删掉本模组，等适配新版本。
+2.2 已按描述符匹配关键方法，`v2.23.23-2648`、`v2.23.24-2648` 和 canary `72ec502` 实测可用。3.3.1 Beta2 在 `v2.23.26-2649` 和 canary `0cea5e8` 实测可用，Beta3 沿用这套逻辑。但 Lunar 大版本更新仍可能改类结构，遇到进游戏没汉化或崩溃，先删掉本模组，等适配新版本。
 
 **Q4：安装会改动电脑上的什么文件？**
 
 - `%USERPROFILE%\.lunarclient\settings\launcher.json`：追加 `jvmArgs` 里的 `-javaagent`。
 - 同目录首次写入会生成 `launcher.json.lunarzh.bak`；写入过程使用 `launcher.json.lunarzh.tmp`，完成后自动删除。
 - `%USERPROFILE%\.lunarclient\ui\<bundle>\assets\`：复制 `lunarzh-r-noto.ttf`、`lunarzh-b-noto.ttf`，用于网页 UI 字体。
-- 不联网、不上传数据。默认不写 UI 文本日志；只有加 `-Dlunarzh.debug=1` 才会写详细调试日志。
+- 更新检查会连接 GitHub 拉取 `update.json`，只读取版本信息，不上传任何数据；可在 `config/lunarzh.cfg` 设置 `general.updateCheck=false` 关闭。默认不写 UI 文本日志；只有加 `-Dlunarzh.debug=1` 才会写详细调试日志。
 
 **Q5：会被服务器判定作弊吗？**
 
@@ -171,9 +175,9 @@ jar 内含 ASM 字节码库（用于运行时注入翻译），部分杀软会�
 | 项目      | 内容                                                                 |
 | ------- | ------------------------------------------------------------------ |
 | 模组名     | LunarChinese                                                       |
-| 版本      | 3.3.1Beta2                                                         |
+| 版本      | 3.3.1Beta3                                                         |
 | 适用      | Lunar Client 1.8.9 (Forge) / v2.23.23-2648、v2.23.24-2648、canary 72ec502 |
 | 作者      | Trusler、Xi_mizuiro (XXXi)                                          |
 | 界面字体    | Noto Sans SC（SIL OFL 1.1，子集）                                       |
-| 文件大小    | 3,312,104 字节                                                      |
-| SHA-256 | `35FB489CDD4224B1183BC758F519FA277122876EB9670BF386AE2503FA5E01AD` |
+| 文件大小    | 3,316,775 字节                                                      |
+| SHA-256 | `DB896BC16ACDE45F3B47E1E4CA0BA524F32D4CB5D304E79A15F24D9B32E00F56` |

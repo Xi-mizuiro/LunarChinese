@@ -7,7 +7,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 
 /** 编译用空实现，不打包进 jar；成员名使用 1.8.9 SRG，运行时不需要再映射 */
-public class GuiScreen {
+public class GuiScreen implements GuiYesNoCallback {
 
     public int field_146294_l;
     public int field_146295_m;
@@ -43,5 +43,8 @@ public class GuiScreen {
     }
 
     public static void func_146275_a(String text) {
+    }
+
+    public void func_73878_a(boolean result, int id) {
     }
 }
