@@ -1,9 +1,9 @@
 {
-  "stable": "3.3.1",
-  "stableUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.1",
-  "beta": "3.3.1",
-  "betaUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.1",
-  "notes": "3.3.1 正式版：系统标识、内置字体与更新检查",
+  "stable": "3.3.2",
+  "stableUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.2",
+  "beta": "3.3.2",
+  "betaUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.2",
+  "notes": "3.3.2：修复 Config/兼容界面的无效网页入口",
   "game": "1.8.9",
   "tested": "Lunar Client 1.8.9 v2.23.26-2649 / canary 0cea5e8",
   "compatible": "Lunar Client 1.8.9 Forge v2.23.23-2648 及以上 2.23.x"

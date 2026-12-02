@@ -104,17 +104,25 @@ public class LunarZhConfigGui extends GuiScreen {
         cbW = CB_SIZE + 5 + cbText;
         cbX = cx - cbW / 2;
         this.cbY = cbY;
-        int bw = Math.min(92, (width - 20) / 4 - 4);
-        int total = bw * 4 + 12;
+        int buttonCount = webBetaAvailable ? 4 : 3;
+        int bw = Math.min(92, (width - 20) / buttonCount - 4);
+        int total = bw * buttonCount + (buttonCount - 1) * 4;
         int bx = cx - total / 2;
         field_146292_n.add(new GuiButton(20, bx, bottom, bw, 20, "恢复默认"));
-        bWebBeta = new GuiButton(22, bx + (bw + 4), bottom, bw, 20, "网页设置 Beta");
-        // Lunar 的按钮渲染会跳过 disabled 按钮，这里保持可见，点击时再判断是否可用
-        bWebBeta.field_146125_m = true;
-        field_146292_n.add(bWebBeta);
-        bCheck = new GuiButton(23, bx + (bw + 4) * 2, bottom, bw, 20, "检查更新");
+        int nextX = bx + bw + 4;
+        if (webBetaAvailable) {
+            bWebBeta = new GuiButton(22, nextX, bottom, bw, 20, "网页设置 Beta");
+            // Lunar 的按钮渲染会跳过 disabled 按钮，这里保持可用，点击后由 requestWebPanel 打开网页
+            bWebBeta.field_146125_m = true;
+            field_146292_n.add(bWebBeta);
+            nextX += bw + 4;
+        } else {
+            // 从 Config 或兼容界面进入时网页层不可用，不显示无效入口
+            bWebBeta = null;
+        }
+        bCheck = new GuiButton(23, nextX, bottom, bw, 20, "检查更新");
         field_146292_n.add(bCheck);
-        field_146292_n.add(new GuiButton(21, bx + (bw + 4) * 3, bottom, bw, 20, "完成"));
+        field_146292_n.add(new GuiButton(21, nextX + bw + 4, bottom, bw, 20, "完成"));
         refresh();
     }
 
@@ -301,8 +309,10 @@ public class LunarZhConfigGui extends GuiScreen {
                 ? "网页相关选项重新打开页面后生效，其余即时生效"
                 : "翻译已关闭：按快捷键或此界面重新启用";
         func_73732_a(fr, hint, cx, 36, LunarZhConfig.enabled ? 0xA0A0A0 : 0xFFB060);
-        func_73732_a(fr, webBetaAvailable ? "Beta 网页设置不稳定，仅主菜单可用" : "网页设置 Beta 仅主菜单可用",
-                cx, 48, webBetaAvailable ? 0xE0B060 : 0x808080);
+        if (webBetaAvailable) {
+            func_73732_a(fr, "Beta 网页设置不稳定，仅主菜单可用",
+                    cx, 48, 0xE0B060);
+        }
         if (bCheck != null) {
             bCheck.field_146126_j = checkLabel();
         }
