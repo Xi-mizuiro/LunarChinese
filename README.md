@@ -19,6 +19,7 @@
 <a href="#安装教程"><strong>安装教程</strong></a> ·
 <a href="LunarChinese-安装指南.md">详细安装指南</a> ·
 <a href="https://github.com/Xi-mizuiro/LunarChinese/releases/latest">下载最新版本</a> ·
+<a href="assets/logo-v2.html">动画版 Logo（HTML）</a> ·
 <a href="https://github.com/Xi-mizuiro/LunarChinese/issues">问题反馈</a>
 </p>
 
@@ -292,6 +293,8 @@ src/main/resources/lunarzh/
   fonts/r.ttf, b.ttf, OFL.txt     Noto Sans SC 子集与许可证（释放到 config/lunarzh/fonts）
 stubs/src/                        编译期空签名，不打包
 build.ps1                         构建脚本
+assets/banner.png                 README 头图
+assets/logo-v2.html               v2.0 动画 Logo，下载后用浏览器打开
 ```
 
 <p align="right">(<a href="#readme-top">回到顶部</a>)</p>
