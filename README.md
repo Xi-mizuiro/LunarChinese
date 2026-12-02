@@ -114,6 +114,7 @@ LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交
 1. 完全关闭游戏和 Lunar Client 启动器，在任务管理器确认没有 `Lunar Client` / `javaw` 残留进程
 2. 把 `LunarChinese.jar` 放进
    `%USERPROFILE%\.lunarclient\profiles\1.8\mods\forge-1.8.9`
+   （Releases 附件从 3.3.1 Beta5 起带版本号，例如 `LunarChinese-3.3.1Beta5.jar`，先重命名为 `LunarChinese.jar`）
 3. 启动一次游戏，完全退出后再启动一次，让 `-javaagent` 参数生效
 
 > **说明**：第一次启动时模组会把 `-javaagent` 写入 `launcher.json` 的 `jvmArgs`。2.2.1 起写入前会生成 `launcher.json.lunarzh.bak`、校验 JSON，并用临时文件原子替换；之后永久生效，不需要重复操作。
@@ -253,10 +254,10 @@ flowchart LR
 
 | 项目 | 值 |
 | --- | --- |
-| 文件 | `LunarChinese.jar` |
+| 文件 | `LunarChinese-3.3.1Beta5.jar`（安装时重命名为 `LunarChinese.jar`） |
 | 版本 | `3.3.1Beta5` |
 | 大小 | `3,323,576` 字节 |
-| SHA-256 | `1D9CC687648EBEE691A45C7C542FE147A259E6DF316869936A38CD643F6B7563` |
+| SHA-256 | `9024C809F8BD89579218CA531EEF464CC13C29DDC7D5C007FD32D5D9638E689E` |
 
 本表对应 3.3.1 Beta5 发布包；Releases 页的历史版本和最新附件可能有不同的校验值，请以对应 Release 的附件为准。
 

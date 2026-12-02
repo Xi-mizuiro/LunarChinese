@@ -286,7 +286,7 @@ public final class LunarZhUpdate {
             try {
                 byte[] buf = new byte[4096];
                 int n;
-                while ((n = in.read(buf)) > 0 && out.size() < 65536) {
+                while ((n = in.read(buf)) > 0 && out.size() < 1048576) {
                     out.write(buf, 0, n);
                 }
             } finally {

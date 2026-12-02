@@ -4,9 +4,9 @@ Lunar Client 1.8.9 简体中文汉化模组・作者：Trusler、Xi_mizuiro (XXX
 
 3.1.0 沿用 2.2 的翻译资源与兼容逻辑，新增设置中心、自定义文本、字体选择和可编辑语言文件；3.1.1 补文件写入安全；3.3.0 Beta 新增网页版完整设置页、Lunar 风格主界面和快捷面板，自定义文本改为分类侧边栏加双列表格；3.3.1 Beta5 更新检查支持多版本列表选择；3.3.1 Beta4 新增更新检查渠道复选框，默认只检查正式版；3.3.1 Beta3 新增启动更新检查和手动检查更新；3.3.1 Beta2 暂时下线网页设置，仅保留原版设置里的 Beta 入口，修复游戏内容器界面抢画面问题，并让点击 Beta 后立即显示网页。发布前建议按本指南本机验证一次。
 >
-> **文件**：`LunarChinese.jar`（3,323,576 字节，固定文件名，不带版本号）
+> **文件**：`LunarChinese-3.3.1Beta5.jar`（3,323,576 字节；下载后重命名为 `LunarChinese.jar`，mods 里的文件名必须固定）
 >
-> **SHA-256**：`1D9CC687648EBEE691A45C7C542FE147A259E6DF316869936A38CD643F6B7563`
+> **SHA-256**：`9024C809F8BD89579218CA531EEF464CC13C29DDC7D5C007FD32D5D9638E689E`
 
 > **风险提示**：本项目是非官方第三方汉化，与 Moonsworth / Lunar Client 无关联。Lunar Client 服务条款对修改、翻译、反向工程和再分发有限制；公开分发或宣传前请自行确认授权。
 
@@ -89,7 +89,7 @@ Lunar Client 1.8.9 简体中文汉化模组・作者：Trusler、Xi_mizuiro (XXX
 
 1. **关闭游戏和 Lunar Client 启动器**（不是只关游戏窗口，要在任务管理器里确认没有残留进程）。
 
-2. 把 `LunarChinese.jar` 放进这个文件夹：
+2. 把下载的 `LunarChinese-3.3.1Beta5.jar` 重命名为 `LunarChinese.jar`，放进这个文件夹：
 
 ```
 %USERPROFILE%\.lunarclient\profiles\1.8\mods\forge-1.8.9
@@ -129,7 +129,7 @@ Lunar Client 1.8.9 简体中文汉化模组・作者：Trusler、Xi_mizuiro (XXX
 
 **Q2：启动时报 Duplicate mods 或直接崩溃？**
 
-mods 目录里存在多个 LunarChinese 版本。删除旧版本（如 `LunarChinese-1.5.jar`、`LunarChinese-1.4.jar`），只保留 `LunarChinese.jar`（`.jar.disabled` 结尾的文件不会被加载，无影响）。
+mods 目录里存在多个 LunarChinese 版本。删除旧版本，只保留重命名后的 `LunarChinese.jar`（Releases 下载的带版本号文件不能直接放进去，`.jar.disabled` 结尾的文件不会被加载，无影响）。
 
 **Q3：能用在别的 Lunar 版本上吗？**
 
@@ -152,7 +152,7 @@ jar 内含 ASM 字节码库（用于运行时注入翻译），部分杀软会�
 
 **Q7：以后更新版本怎么装？**
 
-直接用新版 `LunarChinese.jar` 覆盖 mods 目录里的旧文件即可，文件名保持不变，启动器参数不用改。
+直接用新版 jar 覆盖 mods 目录里的旧文件即可；如果下载文件名带版本号，先重命名为 `LunarChinese.jar`，启动器参数不用改。
 
 ***
 
@@ -182,4 +182,4 @@ jar 内含 ASM 字节码库（用于运行时注入翻译），部分杀软会�
 | 作者      | Trusler、Xi_mizuiro (XXXi)                                          |
 | 界面字体    | Noto Sans SC（SIL OFL 1.1，子集）                                       |
 | 文件大小    | 3,323,576 字节                                                      |
-| SHA-256 | `1D9CC687648EBEE691A45C7C542FE147A259E6DF316869936A38CD643F6B7563` |
+| SHA-256 | `9024C809F8BD89579218CA531EEF464CC13C29DDC7D5C007FD32D5D9638E689E` |
