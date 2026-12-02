@@ -109,7 +109,8 @@ public class LunarZhConfigGui extends GuiScreen {
         int bx = cx - total / 2;
         field_146292_n.add(new GuiButton(20, bx, bottom, bw, 20, "恢复默认"));
         bWebBeta = new GuiButton(22, bx + (bw + 4), bottom, bw, 20, "网页设置 Beta");
-        bWebBeta.field_146125_m = webBetaAvailable;
+        // Lunar 的按钮渲染会跳过 disabled 按钮，这里保持可见，点击时再判断是否可用
+        bWebBeta.field_146125_m = true;
         field_146292_n.add(bWebBeta);
         bCheck = new GuiButton(23, bx + (bw + 4) * 2, bottom, bw, 20, "检查更新");
         field_146292_n.add(bCheck);
@@ -133,7 +134,7 @@ public class LunarZhConfigGui extends GuiScreen {
         bLang.field_146126_j = "语言文件...";
         if (bWebBeta != null) {
             bWebBeta.field_146126_j = "网页设置 Beta";
-            bWebBeta.field_146125_m = webBetaAvailable;
+            bWebBeta.field_146125_m = true;
         }
         if (bCheck != null) {
             bCheck.field_146126_j = checkLabel();
@@ -270,6 +271,8 @@ public class LunarZhConfigGui extends GuiScreen {
                     LunarZhMod.requestWebPanel = true;
                     // 先关掉原版设置界面，否则网页层会被 MC 界面挡在后面
                     field_146297_k.func_147108_a(null);
+                } else {
+                    LunarZhMod.log("config: web beta only available in main menu");
                 }
                 return;
             case 23:
