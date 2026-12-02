@@ -254,10 +254,9 @@ public class LunarZhHomeGui extends GuiScreen {
             return;
         }
         if (inRect(mx, my, setRect)) {
-            // 设置统一走 web 全屏设置页：置标志后关掉 MC 界面，由 pollWeb 在 CEF 侧打开
-            LunarZhMod.log("home: request web settings");
-            LunarZhMod.requestWebPanel = true;
-            Minecraft.func_71410_x().func_147108_a(null);
+            // Web 设置暂时下线：游戏内统一进入原版设置界面
+            LunarZhMod.log("home: open compat gui");
+            Minecraft.func_71410_x().func_147108_a(new LunarZhConfigGui(this));
             return;
         }
         if (inRect(mx, my, compatRect)) {

@@ -28,6 +28,8 @@ public class LunarZhConfigGui extends GuiScreen {
     private GuiButton bText;
     private GuiButton bFont;
     private GuiButton bLang;
+    private GuiButton bWebBeta;
+    private boolean webBetaAvailable;
     private int ykIndex = 2;
     private int keyIndex = 0;
     private int btnW;
@@ -49,6 +51,8 @@ public class LunarZhConfigGui extends GuiScreen {
         int width = field_146294_l;
         int height = field_146295_m;
         int cx = width / 2;
+        webBetaAvailable = parent != null
+                && parent.getClass().getName().startsWith("com.moonsworth.lunar.legacy.wrapper");
         twoColumns = width >= 300;
         int rows = twoColumns ? 6 : 12;
         step = twoColumns ? (height < 300 ? 17 : 19) : 16;
@@ -90,8 +94,14 @@ public class LunarZhConfigGui extends GuiScreen {
         field_146292_n.add(bFont);
         field_146292_n.add(bLang);
         int bottom = startY + rows * step + 8;
-        field_146292_n.add(new GuiButton(20, cx - 104, bottom, 100, 20, "恢复默认"));
-        field_146292_n.add(new GuiButton(21, cx + 4, bottom, 100, 20, "完成"));
+        int bw = Math.min(100, (width - 16) / 3 - 4);
+        int total = bw * 3 + 8;
+        int bx = cx - total / 2;
+        field_146292_n.add(new GuiButton(20, bx, bottom, bw, 20, "恢复默认"));
+        bWebBeta = new GuiButton(22, bx + bw + 4, bottom, bw, 20, "网页设置 Beta");
+        bWebBeta.field_146125_m = webBetaAvailable;
+        field_146292_n.add(bWebBeta);
+        field_146292_n.add(new GuiButton(21, bx + (bw + 4) * 2, bottom, bw, 20, "完成"));
         refresh();
     }
 
@@ -109,6 +119,10 @@ public class LunarZhConfigGui extends GuiScreen {
         String fontName = LunarZhFont.active() ? LunarZhFont.status() : "Minecraft";
         bFont.field_146126_j = fitButton("字体: ", fontName);
         bLang.field_146126_j = "语言文件...";
+        if (bWebBeta != null) {
+            bWebBeta.field_146126_j = "网页设置 Beta";
+            bWebBeta.field_146125_m = webBetaAvailable;
+        }
     }
 
     private static String label(String name, boolean on) {
@@ -199,6 +213,12 @@ public class LunarZhConfigGui extends GuiScreen {
             case 21:
                 field_146297_k.func_147108_a(parent);
                 return;
+            case 22:
+                if (webBetaAvailable) {
+                    LunarZhMod.log("config: request web beta panel");
+                    LunarZhMod.requestWebPanel = true;
+                }
+                return;
             default:
                 return;
         }
@@ -217,6 +237,8 @@ public class LunarZhConfigGui extends GuiScreen {
                 ? "网页相关选项重新打开页面后生效，其余即时生效"
                 : "翻译已关闭：按快捷键或此界面重新启用";
         func_73732_a(fr, hint, cx, 36, LunarZhConfig.enabled ? 0xA0A0A0 : 0xFFB060);
+        func_73732_a(fr, webBetaAvailable ? "Beta 网页设置不稳定，仅主菜单可用" : "网页设置 Beta 仅主菜单可用",
+                cx, 48, webBetaAvailable ? 0xE0B060 : 0x808080);
         if (twoColumns) {
             Gui.func_73734_a(cx, startY - 12, cx + 1, startY + 6 * step - 4, 0x30FFFFFF);
             fr.func_78276_b("翻译开关", leftX + 2, startY - 11, 0x909090);
@@ -226,18 +248,18 @@ public class LunarZhConfigGui extends GuiScreen {
         drawCornerInfo(fr);
     }
 
-    /** 底部信息：模组名与版本彩虹流动，校验值和作者为静态灰 */
+    /** 底部信息：居中显示，避开右下角 Lunar 图标 */
     private void drawCornerInfo(FontRenderer fr) {
-        int right = field_146294_l - 6;
+        int cx = field_146294_l / 2;
         if (field_146294_l >= 360 && field_146295_m >= 320) {
             int y = field_146295_m - 33;
             String size = LunarZhMeta.size() > 0 ? " · " + LunarZhMeta.sizeText() : "";
-            drawRainbowRight(fr, "LunarChinese " + LunarZhMod.VERSION + size, right, y);
-            drawRight(fr, "SHA-256 " + LunarZhMeta.shortHash(), right, y + 11, 0x808080);
-            drawRight(fr, "作者 " + LunarZhMeta.AUTHORS, right, y + 22, 0x808080);
+            drawRainbowCenter(fr, "LunarChinese " + LunarZhMod.VERSION + size, cx, y);
+            drawCenter(fr, "SHA-256 " + LunarZhMeta.shortHash(), cx, y + 11, 0x808080);
+            drawCenter(fr, "作者 " + LunarZhMeta.AUTHORS, cx, y + 22, 0x808080);
         } else {
-            drawRight(fr, "v" + LunarZhMod.VERSION + " | " + LunarZhMeta.shortHash()
-                    + " | " + LunarZhMeta.AUTHORS, right, field_146295_m - 11, 0x808080);
+            drawCenter(fr, "v" + LunarZhMod.VERSION + " | " + LunarZhMeta.shortHash()
+                    + " | " + LunarZhMeta.AUTHORS, cx, field_146295_m - 11, 0x808080);
         }
     }
 
@@ -245,8 +267,8 @@ public class LunarZhConfigGui extends GuiScreen {
      * 作者行彩虹流动：逐字符取 HSB 色轮，相位由 nanoTime 驱动整体平移。
      * 每帧相位连续变化，60fps 下位移远小于 1px，观感平滑无跳变。
      */
-    private static void drawRainbowRight(FontRenderer fr, String text, int right, int y) {
-        int x = right - fr.func_78256_a(text);
+    private static void drawRainbowCenter(FontRenderer fr, String text, int cx, int y) {
+        int x = cx - fr.func_78256_a(text) / 2;
         float phase = (System.nanoTime() % 8000000000L) / 8000000000f;
         for (int k = 0; k < text.length(); k++) {
             String ch = text.substring(k, k + 1);
@@ -274,7 +296,7 @@ public class LunarZhConfigGui extends GuiScreen {
         return ((int) (r * 255) << 16) | ((int) (g * 255) << 8) | (int) (b * 255);
     }
 
-    private static void drawRight(FontRenderer fr, String text, int right, int y, int color) {
-        fr.func_78276_b(text, right - fr.func_78256_a(text), y, color);
+    private static void drawCenter(FontRenderer fr, String text, int cx, int y, int color) {
+        fr.func_78276_b(text, cx - fr.func_78256_a(text) / 2, y, color);
     }
 }

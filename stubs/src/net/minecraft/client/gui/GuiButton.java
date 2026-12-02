@@ -5,6 +5,7 @@ public class GuiButton {
 
     public int field_146127_k;
     public String field_146126_j;
+    public boolean field_146125_m = true;
 
     public GuiButton(int id, int x, int y, int width, int height, String displayString) {
         this.field_146127_k = id;

@@ -40,7 +40,7 @@ public class LunarZhMod {
 
 
     /** 模组版本，需与 build.ps1 里的 mcmod.info 保持一致 */
-    public static final String VERSION = "3.3.0Beta";
+    public static final String VERSION = "3.3.1Beta";
     private static final String LANG_TOKEN = "lang/lunar/";
     /** 旧 CJK 图集补丁（GL ERROR 1281 刷屏），agent 路线生效后关闭 */
     private static final boolean ENABLE_OLD_ATLAS = false;
@@ -1968,9 +1968,8 @@ public class LunarZhMod {
             // 菜单里（无世界）按快捷键 -> web 全屏设置；Shift 或 compatGui -> MC 兼容界面；游戏内 -> HomeGui
             boolean inMenu = screen != null && (screen.getClass().getName().startsWith("com.moonsworth.lunar.legacy.wrapper") || screen.getClass().getName().contains("MainMenu"));
             if (!shift && !LunarZhConfig.compatGui && inMenu) {
-                log("open web full settings");
-                requestWebPanel = true;
-                Minecraft.func_71410_x().func_147108_a(null);
+                log("open compat gui (menu, web beta disabled)");
+                Minecraft.func_71410_x().func_147108_a(new LunarZhConfigGui(parent));
             } else if (shift || LunarZhConfig.compatGui) {
                 log("open compat gui (shift=" + shift + ")");
                 Minecraft.func_71410_x().func_147108_a(new LunarZhConfigGui(parent));

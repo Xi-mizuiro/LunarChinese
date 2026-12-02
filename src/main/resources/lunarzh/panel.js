@@ -53,6 +53,8 @@
 .lczh-title{font-size:19px;font-weight:600;color:#f0f3f8}
 .lczh-sub{font-size:11.5px;color:#6b7486;padding-bottom:2px}
 .lczh-sp{flex:1 1 auto}
+.lczh-beta{font-size:10px;padding:2px 6px;border-radius:4px;color:#e0b060;
+  border:1px solid #4a3a22;background:#1a1510;margin-left:8px}
 .lczh-close{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;
   color:#8a93a6;cursor:pointer;font-size:16px;transition:background .12s,color .12s}
 .lczh-close:hover{background:#1c222c;color:#fff}
@@ -844,6 +846,8 @@
         fab = el('div', '', '汉');
         fab.id = 'lczh-fab';
         fab.title = 'LunarChinese 设置';
+        // Web 设置暂时下线：不显示悬浮入口，只能从原版设置里的 Beta 按钮打开
+        fab.style.display = 'none';
         root.appendChild(fab);
 
         shell = el('div');
@@ -881,6 +885,7 @@
         titles.appendChild(headTitle);
         titles.appendChild(headSub);
         head.appendChild(titles);
+        head.appendChild(el('div', 'lczh-beta', 'Beta 不稳定'));
         head.appendChild(el('div', 'lczh-sp'));
         var x = el('div', 'lczh-close', '\u2715');
         x.addEventListener('click', closeShell);
