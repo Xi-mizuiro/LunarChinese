@@ -148,6 +148,10 @@ public class LunarZhConfigGui extends GuiScreen {
         if (LunarZhUpdate.hasUpdate()) {
             return "发现新版本";
         }
+        if (LunarZhUpdate.checked
+                && System.currentTimeMillis() - LunarZhUpdate.checkedAt < 5000L) {
+            return "已是最新";
+        }
         return "检查更新";
     }
 
@@ -312,12 +316,13 @@ public class LunarZhConfigGui extends GuiScreen {
             Gui.func_73734_a(cbX + 2, cbY + 2, cbX + CB_SIZE - 2, cbY + CB_SIZE - 2, 0xFF4FC3F7);
         }
         fr.func_78276_b("包含 Beta 版本", cbX + CB_SIZE + 5, cbY + 2, cbHover ? 0xFFFFFF : 0xE0E0E0);
-        if (field_146295_m >= 320) {
+        int statusY = field_146295_m >= 300 ? field_146295_m - 46 : field_146295_m - 30;
+        if (field_146295_m >= 260) {
             String status = updateStatus();
             if (status != null) {
                 int color = LunarZhUpdate.hasUpdate() ? 0x60E0A0
                         : (LunarZhUpdate.error.length() > 0 ? 0xC06060 : 0x909090);
-                func_73732_a(fr, status, cx, field_146295_m - 46, color);
+                func_73732_a(fr, status, cx, statusY, color);
             }
         }
         drawCornerInfo(fr);

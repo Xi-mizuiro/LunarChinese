@@ -38,6 +38,8 @@ public final class LunarZhUpdate {
     public static volatile String notes = "";
     public static volatile String error = "";
     public static volatile long checkedAt;
+    private static volatile long lastStartAt;
+    private static final long MIN_INTERVAL_MS = 5000L;
     /** 比当前版本新的发布列表，按版本从高到低排列 */
     public static volatile java.util.List<Release> releases = new java.util.ArrayList<Release>();
 
@@ -112,6 +114,12 @@ public final class LunarZhUpdate {
         if (checking) {
             return;
         }
+        long now = System.currentTimeMillis();
+        // 5 秒内重复请求直接忽略，避免连续点击刷接口
+        if (now - lastStartAt < MIN_INTERVAL_MS) {
+            return;
+        }
+        lastStartAt = now;
         checking = true;
         checked = false;
         error = "";
