@@ -22,6 +22,7 @@ public class LunarZhUpdateGui extends GuiScreen {
     private int page;
     private int maxRows;
     private int rowW;
+    private String pendingUrl = "";
 
     public LunarZhUpdateGui(GuiScreen parent) {
         this.parent = parent;
@@ -106,6 +107,7 @@ public class LunarZhUpdateGui extends GuiScreen {
                 if (mouseX >= x && mouseX < x + rowW && mouseY >= y && mouseY < y + 20) {
                     LunarZhUpdate.Release r = list.get(idx);
                     if (r.url.length() > 0) {
+                        pendingUrl = r.url;
                         field_146297_k.func_147108_a(new GuiConfirmOpenLink(this, r.url, 0, true));
                     }
                     return;
@@ -136,5 +138,18 @@ public class LunarZhUpdateGui extends GuiScreen {
             return;
         }
         super.func_73869_a(typedChar, keyCode);
+    }
+
+    /** 链接确认框回调：确认后打开浏览器，取消回到列表 */
+    @Override
+    public void func_73878_a(boolean result, int id) {
+        if (result && pendingUrl.length() > 0) {
+            try {
+                java.awt.Desktop.getDesktop().browse(new java.net.URI(pendingUrl));
+            } catch (Throwable t) {
+                LunarZhMod.log("open link failed: " + t);
+            }
+        }
+        field_146297_k.func_147108_a(this);
     }
 }
