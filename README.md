@@ -190,7 +190,7 @@ Lunar 大版本更新可能改动类结构，遇到进游戏没汉化或崩溃�
 
 ### 更新检查
 
-客户端启动后请求仓库根目录的 `update.json`（优先 `raw.githubusercontent.com`，失败回退 jsDelivr），只读取版本号、发布页和说明，不上传任何数据。发布新版本时同步修改 `update.json` 的 `version` 和 `url` 即可；网络不可用时只显示检查失败，不影响游戏。
+客户端启动后请求仓库根目录的 `update.json`（优先 jsDelivr 的 fastly / gcore / testingcf 镜像，`raw.githubusercontent.com` 兜底），只读取版本号、发布页和说明，不上传任何数据。发布新版本时同步修改 `update.json` 的 `version` 和 `url` 即可；网络不可用时只显示检查失败，不影响游戏。
 
 <p align="right">(<a href="#readme-top">回到顶部</a>)</p>
 
