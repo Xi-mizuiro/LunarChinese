@@ -2,8 +2,6 @@
 
 <div align="center">
 
-<img alt="LunarChinese - Lunar Client 1.8 Chinese" src="assets/banner.png" width="760">
-
 <h1>LunarChinese</h1>
 
 <p><b>Lunar Client 1.8.9 简体中文汉化补丁</b><br>
@@ -23,6 +21,8 @@
 <a href="https://github.com/Xi-mizuiro/LunarChinese/releases/latest">下载最新版本</a> ·
 <a href="https://github.com/Xi-mizuiro/LunarChinese/issues">问题反馈</a>
 </p>
+
+<img alt="LunarChinese - Lunar Client 1.8 Chinese" src="assets/banner.png" width="760">
 
 </div>
 
