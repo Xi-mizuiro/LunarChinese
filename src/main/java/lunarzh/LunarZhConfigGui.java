@@ -31,6 +31,10 @@ public class LunarZhConfigGui extends GuiScreen {
     private GuiButton bLang;
     private GuiButton bWebBeta;
     private GuiButton bCheck;
+    private int cbX;
+    private int cbY;
+    private int cbW;
+    private static final int CB_SIZE = 11;
     private boolean webBetaAvailable;
     private int ykIndex = 2;
     private int keyIndex = 0;
@@ -95,7 +99,12 @@ public class LunarZhConfigGui extends GuiScreen {
         field_146292_n.add(bText);
         field_146292_n.add(bFont);
         field_146292_n.add(bLang);
-        int bottom = startY + rows * step + 8;
+        int cbY = startY + rows * step + 7;
+        int bottom = cbY + 15;
+        int cbText = field_146297_k.field_71466_p.func_78256_a("包含 Beta 版本");
+        cbW = CB_SIZE + 5 + cbText;
+        cbX = cx - cbW / 2;
+        this.cbY = cbY;
         int bw = Math.min(92, (width - 20) / 4 - 4);
         int total = bw * 4 + 12;
         int bx = cx - total / 2;
@@ -155,7 +164,7 @@ public class LunarZhConfigGui extends GuiScreen {
             return null;
         }
         if (LunarZhUpdate.hasUpdate()) {
-            return "发现新版本 " + LunarZhUpdate.latest + "，点击按钮打开发布页";
+            return "发现新版本 " + LunarZhUpdate.targetVersion() + "，点击按钮打开发布页";
         }
         return "已是最新版本";
     }
@@ -257,8 +266,9 @@ public class LunarZhConfigGui extends GuiScreen {
                 }
                 return;
             case 23:
-                if (LunarZhUpdate.hasUpdate() && LunarZhUpdate.url.length() > 0) {
-                    field_146297_k.func_147108_a(new GuiConfirmOpenLink(this, LunarZhUpdate.url, 0, true));
+                if (LunarZhUpdate.hasUpdate()) {
+                    field_146297_k.func_147108_a(new GuiConfirmOpenLink(
+                            this, LunarZhUpdate.targetUrl(), 0, true));
                 } else {
                     LunarZhUpdate.checkAsync();
                 }
@@ -293,6 +303,13 @@ public class LunarZhConfigGui extends GuiScreen {
             fr.func_78276_b("选项与工具", rightX + 2, startY - 11, 0x909090);
         }
         super.func_73863_a(mouseX, mouseY, partialTicks);
+        boolean cbHover = mouseX >= cbX && mouseX < cbX + cbW && mouseY >= cbY && mouseY < cbY + 13;
+        Gui.func_73734_a(cbX, cbY, cbX + CB_SIZE, cbY + CB_SIZE, cbHover ? 0xFFFFFFFF : 0xFFA0A0A0);
+        Gui.func_73734_a(cbX + 1, cbY + 1, cbX + CB_SIZE - 1, cbY + CB_SIZE - 1, 0xFF101010);
+        if (LunarZhConfig.updateBeta) {
+            Gui.func_73734_a(cbX + 2, cbY + 2, cbX + CB_SIZE - 2, cbY + CB_SIZE - 2, 0xFF4FC3F7);
+        }
+        fr.func_78276_b("包含 Beta 版本", cbX + CB_SIZE + 5, cbY + 2, cbHover ? 0xFFFFFF : 0xE0E0E0);
         if (field_146295_m >= 320) {
             String status = updateStatus();
             if (status != null) {
@@ -302,6 +319,18 @@ public class LunarZhConfigGui extends GuiScreen {
             }
         }
         drawCornerInfo(fr);
+    }
+
+    @Override
+    public void func_73864_a(int mouseX, int mouseY, int mouseButton) throws IOException {
+        if (mouseButton == 0 && mouseX >= cbX && mouseX < cbX + cbW
+                && mouseY >= cbY && mouseY < cbY + 13) {
+            LunarZhConfig.updateBeta = !LunarZhConfig.updateBeta;
+            LunarZhConfig.save();
+            refresh();
+            return;
+        }
+        super.func_73864_a(mouseX, mouseY, mouseButton);
     }
 
     /** 底部信息：居中显示，避开右下角 Lunar 图标 */

@@ -26,6 +26,8 @@ public final class LunarZhConfig {
     public static volatile boolean compatGui = false;
     /** 启动后自动检查更新，仅拉取版本清单，不上传数据 */
     public static volatile boolean updateCheck = true;
+    /** 更新检查是否包含 Beta/Alpha 测试版本；关闭时只检查正式版 */
+    public static volatile boolean updateBeta = false;
     public static volatile int fontMode = LunarZhFont.MODE_DEFAULT;
     public static volatile String fontValue = "";
 
@@ -41,6 +43,7 @@ public final class LunarZhConfig {
     private static Property pOpenKey;
     private static Property pCompatGui;
     private static Property pUpdateCheck;
+    private static Property pUpdateBeta;
     private static Property pFontMode;
     private static Property pFontValue;
     private static volatile boolean dirty = true;
@@ -66,6 +69,8 @@ public final class LunarZhConfig {
                     "快捷键直接打开兼容界面（原 MC 风格）；false 打开新版 Lunar 风格主界面。Shift+快捷键始终进兼容界面");
             pUpdateCheck = cfg.get("general", "updateCheck", true,
                     "启动后检查更新；只拉取版本清单，不上传任何数据");
+            pUpdateBeta = cfg.get("general", "updateBeta", false,
+                    "更新检查包含 Beta/Alpha 测试版本；关闭时只检查正式版");
             pFontMode = cfg.get("font", "mode", 0, "字体模式：0 默认，1 系统字体，2 字体文件");
             pFontValue = cfg.get("font", "value", "", "系统字体名或字体文件绝对路径");
             enabled = pEnabled.getBoolean();
@@ -79,6 +84,7 @@ public final class LunarZhConfig {
             openKey = pOpenKey.getInt();
             compatGui = pCompatGui.getBoolean();
             updateCheck = pUpdateCheck.getBoolean();
+            updateBeta = pUpdateBeta.getBoolean();
             fontMode = pFontMode.getInt();
             fontValue = pFontValue.getString();
             if (cfg.hasChanged()) {
@@ -105,6 +111,7 @@ public final class LunarZhConfig {
                 pOpenKey.set(openKey);
                 pCompatGui.set(compatGui);
                 pUpdateCheck.set(updateCheck);
+                pUpdateBeta.set(updateBeta);
                 pFontMode.set(fontMode);
                 pFontValue.set(fontValue);
                 cfg.save();
@@ -129,6 +136,7 @@ public final class LunarZhConfig {
         openKey = 65;
         compatGui = false;
         updateCheck = true;
+        updateBeta = false;
         fontMode = LunarZhFont.MODE_DEFAULT;
         fontValue = "";
         save();
