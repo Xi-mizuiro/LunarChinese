@@ -6,18 +6,20 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * 更新检查：异步拉取仓库根目录的 update.json，只读取版本号、发布页和说明。
- * 优先 jsDelivr 镜像，raw.githubusercontent.com 兜底；支持正式版与 Beta 两个渠道。
- * 不阻塞客户端线程，也不上传任何数据。
+ * 更新检查：优先请求 GitHub Releases API，失败后回退仓库根目录的 update.json 镜像。
+ * 支持正式版与 Beta 两个渠道，不阻塞客户端线程，也不上传任何数据。
  */
 public final class LunarZhUpdate {
 
     private static final String RELEASES = "https://github.com/Xi-mizuiro/LunarChinese/releases";
-    /** 国内网络下 jsDelivr 的 fastly / gcore / testingcf 镜像可用，raw 作为最后兜底 */
+    private static final String API = "https://api.github.com/repos/Xi-mizuiro/LunarChinese/releases?per_page=20";
+    /** API 不可用时使用镜像清单，jsDelivr 可能缓存旧内容 */
     private static final String[] SOURCES = {
             "https://fastly.jsdelivr.net/gh/Xi-mizuiro/LunarChinese@main/update.json",
             "https://gcore.jsdelivr.net/gh/Xi-mizuiro/LunarChinese@main/update.json",
@@ -82,8 +84,66 @@ public final class LunarZhUpdate {
     }
 
     private static void runCheck() {
-        String text = null;
         String lastErr = "";
+        boolean ok = false;
+        try {
+            ok = checkApi();
+        } catch (Throwable e) {
+            lastErr = e.getClass().getSimpleName();
+        }
+        if (!ok) {
+            ok = checkManifest(lastErr);
+        }
+        checked = true;
+        checkedAt = System.currentTimeMillis();
+        checking = false;
+        LunarZhMod.log("update check: current=" + LunarZhMod.VERSION + " beta=" + latest
+                + " stable=" + stable + " error=" + error);
+    }
+
+    /** GitHub Releases API 实时返回，避免镜像缓存旧清单 */
+    private static boolean checkApi() throws Exception {
+        String text = fetch(API);
+        if (text == null || text.length() == 0) {
+            return false;
+        }
+        JsonArray arr = new JsonParser().parse(text).getAsJsonArray();
+        String newest = "";
+        String newestUrl = "";
+        String stableV = "";
+        String stableU = "";
+        for (JsonElement el : arr) {
+            JsonObject o = el.getAsJsonObject();
+            if (optBool(o, "draft")) {
+                continue;
+            }
+            String tag = opt(o, "tag_name");
+            if (!tag.startsWith("v")) {
+                continue;
+            }
+            String ver = tag.substring(1);
+            String html = opt(o, "html_url");
+            if (newest.length() == 0) {
+                newest = ver;
+                newestUrl = html;
+            }
+            if (!optBool(o, "prerelease") && isStable(ver) && stableV.length() == 0) {
+                stableV = ver;
+                stableU = html;
+            }
+        }
+        if (newest.length() == 0) {
+            return false;
+        }
+        latest = newest;
+        url = validUrl(newestUrl) ? newestUrl : "";
+        stable = stableV;
+        stableUrl = validUrl(stableU) ? stableU : "";
+        return true;
+    }
+
+    private static boolean checkManifest(String lastErr) {
+        String text = null;
         for (String src : SOURCES) {
             try {
                 text = fetch(src);
@@ -96,32 +156,30 @@ public final class LunarZhUpdate {
         }
         if (text == null || text.length() == 0) {
             error = lastErr.length() > 0 ? "网络不可用（" + lastErr + "）" : "网络不可用";
-        } else {
-            try {
-                JsonObject o = new JsonParser().parse(text).getAsJsonObject();
-                latest = opt(o, "beta");
-                if (latest.length() == 0) {
-                    latest = opt(o, "version");
-                }
-                url = validUrl(opt(o, "betaUrl")) ? opt(o, "betaUrl") : "";
-                if (url.length() == 0) {
-                    url = validUrl(opt(o, "url")) ? opt(o, "url") : "";
-                }
-                stable = opt(o, "stable");
-                stableUrl = validUrl(opt(o, "stableUrl")) ? opt(o, "stableUrl") : "";
-                notes = opt(o, "notes");
-                if (latest.length() == 0 && stable.length() == 0) {
-                    error = "清单缺少版本号";
-                }
-            } catch (Throwable e) {
-                error = "清单解析失败";
-            }
+            return false;
         }
-        checked = true;
-        checkedAt = System.currentTimeMillis();
-        checking = false;
-        LunarZhMod.log("update check: current=" + LunarZhMod.VERSION + " beta=" + latest
-                + " stable=" + stable + " error=" + error);
+        try {
+            JsonObject o = new JsonParser().parse(text).getAsJsonObject();
+            latest = opt(o, "beta");
+            if (latest.length() == 0) {
+                latest = opt(o, "version");
+            }
+            url = validUrl(opt(o, "betaUrl")) ? opt(o, "betaUrl") : "";
+            if (url.length() == 0) {
+                url = validUrl(opt(o, "url")) ? opt(o, "url") : "";
+            }
+            stable = opt(o, "stable");
+            stableUrl = validUrl(opt(o, "stableUrl")) ? opt(o, "stableUrl") : "";
+            notes = opt(o, "notes");
+            if (latest.length() == 0 && stable.length() == 0) {
+                error = "清单缺少版本号";
+                return false;
+            }
+            return true;
+        } catch (Throwable e) {
+            error = "清单解析失败";
+            return false;
+        }
     }
 
     /** 只接受本仓库的发布页，避免镜像内容被篡改后跳到别处 */
@@ -174,6 +232,14 @@ public final class LunarZhUpdate {
         } catch (Throwable ignored) {
         }
         return "";
+    }
+
+    private static boolean optBool(JsonObject o, String key) {
+        try {
+            return o.has(key) && !o.get(key).isJsonNull() && o.get(key).getAsBoolean();
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** 版本比较：数字段逐段比较；同核心版本时 正式版 > RC > Beta > Alpha，同类序号大者更高 */

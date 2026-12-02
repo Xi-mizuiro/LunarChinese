@@ -192,7 +192,7 @@ Lunar 大版本更新可能改动类结构，遇到进游戏没汉化或崩溃�
 
 ### 更新检查
 
-客户端启动后请求仓库根目录的 `update.json`（优先 jsDelivr 的 fastly / gcore / testingcf 镜像，`raw.githubusercontent.com` 兜底），只读取版本号、发布页和说明，不上传任何数据。清单使用 `stable` / `stableUrl` 和 `beta` / `betaUrl` 两组字段：默认只比较正式版，勾选「包含 Beta 版本」后比较测试版。发布新版本时同步修改对应字段即可；网络不可用时只显示检查失败，不影响游戏。
+客户端启动后优先请求 GitHub Releases API（实时），失败后回退仓库根目录的 `update.json` 镜像（jsDelivr fastly / gcore / testingcf，`raw.githubusercontent.com` 兜底），只读取版本号、发布页和说明，不上传任何数据。清单使用 `stable` / `stableUrl` 和 `beta` / `betaUrl` 两组字段：默认只比较正式版，勾选「包含 Beta 版本」后比较测试版。网络不可用时只显示检查失败，不影响游戏。
 
 <p align="right">(<a href="#readme-top">回到顶部</a>)</p>
 
@@ -254,8 +254,8 @@ flowchart LR
 | --- | --- |
 | 文件 | `LunarChinese.jar` |
 | 版本 | `3.3.1Beta4` |
-| 大小 | `3,318,095` 字节 |
-| SHA-256 | `74C9A6DFB3549FF0C0C4FBCFB1CEAB245BC2EF67C33C1808F523973AA42ED475` |
+| 大小 | `3,318,804` 字节 |
+| SHA-256 | `5AAD4B29E16E13D542BA99553C8E565119462253EEA36D391524D84BE8865169` |
 
 本表对应 3.3.1 Beta4 发布包；Releases 页的历史版本和最新附件可能有不同的校验值，请以对应 Release 的附件为准。
 
