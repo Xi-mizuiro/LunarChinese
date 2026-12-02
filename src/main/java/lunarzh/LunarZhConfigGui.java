@@ -217,6 +217,8 @@ public class LunarZhConfigGui extends GuiScreen {
                 if (webBetaAvailable) {
                     LunarZhMod.log("config: request web beta panel");
                     LunarZhMod.requestWebPanel = true;
+                    // 先关掉原版设置界面，否则网页层会被 MC 界面挡在后面
+                    field_146297_k.func_147108_a(null);
                 }
                 return;
             default:
