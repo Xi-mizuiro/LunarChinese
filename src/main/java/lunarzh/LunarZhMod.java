@@ -40,7 +40,7 @@ public class LunarZhMod {
 
 
     /** 模组版本，需与 build.ps1 里的 mcmod.info 保持一致 */
-    public static final String VERSION = "3.3.1Beta8";
+    public static final String VERSION = "3.3.1RC1";
     private static final String LANG_TOKEN = "lang/lunar/";
     /** 旧 CJK 图集补丁（GL ERROR 1281 刷屏），agent 路线生效后关闭 */
     private static final boolean ENABLE_OLD_ATLAS = false;
@@ -183,13 +183,11 @@ public class LunarZhMod {
     private void ensureAgentConfig() {
         boolean active = "1".equals(System.getProperty(AGENT_PROP));
         log("font agent: " + (active ? "active" : "inactive"));
-        if (active) {
-            return;
-        }
+        // 无论 agent 是否已生效都同步一次路径：模组升级成带版本号的文件名后，下次启动要指向当前 jar
         try {
             File self = new File(getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
             String jarPath = self.getAbsolutePath();
-            File cfg = new File(System.getProperty("user.home"), ".lunarclient/settings/launcher.json");
+            File cfg = LunarZhPlatform.launcherConfig();
             if (!cfg.isFile()) {
                 log("launcher.json not found, add manually: -javaagent:" + jarPath);
                 return;
@@ -197,10 +195,6 @@ public class LunarZhMod {
             String text = readText(cfg);
             String arg = jarPath.indexOf(' ') >= 0 ? "-javaagent:\"" + jarPath + "\"" : "-javaagent:" + jarPath;
             String jsonArg = arg.replace("\\", "\\\\").replace("\"", "\\\"");
-            if (text.contains(jsonArg)) {
-                log("jvmArgs already configured, restart launcher once");
-                return;
-            }
             String out;
             int k = text.indexOf("\"jvmArgs\"");
             if (k >= 0) {
@@ -212,7 +206,14 @@ public class LunarZhMod {
                     return;
                 }
                 String old = text.substring(q1 + 1, q2);
-                String val = old.trim().isEmpty() ? jsonArg : old + " " + jsonArg;
+                // 用正则清掉旧版本 LunarChinese 的 -javaagent（文件名可能带版本号），再追加当前 jar 路径
+                String pattern = "-javaagent:(?:\\\\\".*?LunarChinese.*?\\.jar\\\\\"|[^ ]*?LunarChinese[^ ]*?\\.jar)";
+                String cleaned = old.replaceAll("(?i)" + pattern, "").trim();
+                String val = cleaned.isEmpty() ? jsonArg : cleaned + " " + jsonArg;
+                if (val.equals(old)) {
+                    log("jvmArgs already configured, restart launcher once");
+                    return;
+                }
                 out = text.substring(0, q1 + 1) + val + text.substring(q2);
             } else {
                 int s = text.indexOf("\"settings\"");

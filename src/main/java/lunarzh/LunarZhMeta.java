@@ -87,6 +87,25 @@ public final class LunarZhMeta {
         return size > 0 ? String.format(Locale.ROOT, "%,d 字节", size) : "";
     }
 
+    /** 系统标识：Windows x64 / macOS arm64 / Linux x64，用于多平台反馈 */
+    public static String platform() {
+        String arch = System.getProperty("os.arch", "");
+        String a = arch.toLowerCase(Locale.ROOT);
+        String archName;
+        if (a.equals("aarch64") || a.equals("arm64")) {
+            archName = "arm64";
+        } else if (a.contains("64")) {
+            archName = "x64";
+        } else if (a.contains("arm")) {
+            archName = "arm";
+        } else if (a.contains("86")) {
+            archName = "x86";
+        } else {
+            archName = arch.length() > 0 ? arch : "unknown";
+        }
+        return LunarZhPlatform.NAME + " " + archName;
+    }
+
     /** 用系统默认浏览器打开链接，放到后台线程避免卡主线程 */
     public static void openUrl(final String url) {
         LunarZhMod.log("open url: " + url);
@@ -103,11 +122,13 @@ public final class LunarZhMeta {
                     }
                 } catch (Throwable ignored) {
                 }
-                try {
-                    Runtime.getRuntime().exec(new String[]{
-                            "rundll32", "url.dll,FileProtocolHandler", url});
-                } catch (Throwable t) {
-                    LunarZhMod.log("open url failed: " + t);
+                String[] cmd = LunarZhPlatform.openCommand(url);
+                if (cmd != null) {
+                    try {
+                        Runtime.getRuntime().exec(cmd);
+                    } catch (Throwable t) {
+                        LunarZhMod.log("open url failed: " + t);
+                    }
                 }
             }
         }, "lunarzh-open-url");

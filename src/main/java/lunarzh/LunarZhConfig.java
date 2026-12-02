@@ -54,6 +54,7 @@ public final class LunarZhConfig {
     public static void load() {
         try {
             File dir = new File(Minecraft.func_71410_x().field_71412_D, "config");
+            LunarZhFont.ensureBundledFonts(new File(new File(dir, "lunarzh"), "fonts"));
             cfg = new Configuration(new File(dir, "lunarzh.cfg"));
             cfg.load();
             pEnabled = cfg.get("general", "enabled", true, "启用汉化；关闭后恢复 Lunar 原文");

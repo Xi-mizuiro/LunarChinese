@@ -2,6 +2,8 @@
 
 <div align="center">
 
+<img alt="LunarChinese - Lunar Client 1.8 Chinese" src="assets/banner.png" width="760">
+
 <h1>LunarChinese</h1>
 
 <p><b>Lunar Client 1.8.9 简体中文汉化补丁</b><br>
@@ -112,16 +114,16 @@ LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交
 ### 安装
 
 1. 完全关闭游戏和 Lunar Client 启动器，在任务管理器确认没有 `Lunar Client` / `javaw` 残留进程
-2. 把 `LunarChinese.jar` 放进
+2. 把下载的 jar 放进
    `%USERPROFILE%\.lunarclient\profiles\1.8\mods\forge-1.8.9`
-   （Releases 附件从 3.3.1 Beta5 起带版本号，例如 `LunarChinese-3.3.1Beta5.jar`，先重命名为 `LunarChinese.jar`）
-3. 启动一次游戏，完全退出后再启动一次，让 `-javaagent` 参数生效
+   文件名可以带版本号，不需要改名
+3. 启动一次游戏，完全退出后再启动一次，让 `-javaagent` 参数生效（首次启动会自动把当前 jar 路径写入 `launcher.json`，文件名变化时会自动替换旧参数）
 
 > **说明**：第一次启动时模组会把 `-javaagent` 写入 `launcher.json` 的 `jvmArgs`。2.2.1 起写入前会生成 `launcher.json.lunarzh.bak`、校验 JSON，并用临时文件原子替换；之后永久生效，不需要重复操作。
 
 ### 验证安装
 
-- 模组列表显示 `LunarChinese 3.3.1Beta8`
+- 模组列表显示 `LunarChinese 3.3.1RC1`
 - 打开模组面板（默认右 Shift），分类、模块名、设置项显示中文
 - 主菜单按钮显示“单人游戏 / 多人游戏 / 发现 / 商店”
 
@@ -129,12 +131,13 @@ LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交
 <summary>卸载与残留说明</summary>
 
 1. 关闭游戏和启动器
-2. 删除 `mods\forge-1.8.9\LunarChinese.jar`
-3. 可选：打开 `launcher.json`，删除 `jvmArgs` 里的 `-javaagent:...\LunarChinese.jar`
+2. 删除 `mods\forge-1.8.9` 里的 LunarChinese 模组 jar（文件名可以带版本号）
+3. 可选：打开 `launcher.json`，删除 `jvmArgs` 里 LunarChinese 相关的 `-javaagent` 参数
 4. 可选：删除 `%USERPROFILE%\.lunarclient\settings\launcher.json.lunarzh.bak`，以及同目录的 `launcher.json.lunarzh.tmp`（如果存在）
 5. 可选：删除 `%USERPROFILE%\.lunarclient\ui\*\assets\lunarzh-r-noto.ttf` 和 `lunarzh-b-noto.ttf`
+6. 可选：删除游戏目录下的 `config\lunarzh\fonts` 文件夹
 
-删除 jar 后游戏即恢复原样。第 4、5 步是模组留下的备份和字体副本，不删也不影响游戏，只会占少量空间。
+删除 jar 后游戏即恢复原样。第 4–6 步是模组留下的备份和字体副本，不删也不影响游戏，只会占少量空间。
 
 </details>
 
@@ -162,7 +165,8 @@ LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交
 | 调试日志 | 关 | 输出到 `~/.lunarclient/lunarzh-agent.log` |
 | 自定义文本 | - | 按分类或搜索浏览全部译文（语言表 + 网页 UI），对照英文原文修改中文；保存后网页 UI 自动重载，「原生标签」分类只读参考 |
 | 语言文件 | - | 完整中文语料库释放到 `config/lunarzh.lang`，可直接编辑；设置里可重新加载/重新导出，旧文件备份为 `.bak` |
-| 选择字体 | Minecraft | 支持系统字体列表和自定义 `.ttf/.otf/.ttc` 字体文件，仅影响 Lunar 界面的中文 |
+| 选择字体 | Minecraft | 支持内置字体、系统字体列表、系统字体目录和自定义 `.ttf/.otf/.ttc` 字体文件；内置字体释放到游戏目录 `config/lunarzh/fonts`，可直接替换 |
+| 系统标识 | 自动 | 设置界面底部显示当前系统与架构，例如 `Windows x64`、`macOS arm64`，方便多平台反馈 |
 
 配置保存在 `config/lunarzh.cfg`；GUI 里保存的自定义译文在 `config/lunarzh-tr.json`；完整可编辑语料库在 `config/lunarzh.lang`，语言表写 `key=中文`，网页 UI 写 `web|English=中文`，只应用与内置译文不同的行。
 
@@ -174,21 +178,21 @@ LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交
 | --- | --- |
 | v2.23.23-2648 | 2.2 已验证 |
 | v2.23.24-2648 | 2.2 已验证 |
-| v2.23.26-2649 | 3.3.1 Beta2 已验证，Beta8 沿用 |
+| v2.23.26-2649 | 3.3.1 Beta2 已验证，RC1 沿用 |
 | canary 72ec502 | 2.2 已验证；2.2.1 沿用 |
-| canary 0cea5e8 | 3.3.1 Beta2 已验证，Beta8 沿用 |
+| canary 0cea5e8 | 3.3.1 Beta2 已验证，RC1 沿用 |
 
-### 3.3.1 Beta8 测试与兼容
+### 3.3.1 RC1 测试与兼容
 
 | 项目 | 内容 |
 | --- | --- |
-| 测试游戏版本 | Lunar Client 1.8.9 (v2.23.26-2649) / canary 0cea5e8；3.3.1 Beta3 已验证，Beta8 未做游戏内验证 |
+| 测试游戏版本 | Lunar Client 1.8.9 (v2.23.26-2649) / canary 0cea5e8；3.3.1 Beta3 已验证，RC1 未做游戏内验证 |
 | 兼容版本 | Lunar Client 1.8.9 Forge v2.23.23-2648 及以上 2.23.x；更早版本未验证 |
 | 更新检查 | 启动后拉取仓库根目录 `update.json`，只读取版本信息，不上传数据；`general.updateCheck=false` 可关闭 |
 | 更新渠道 | 默认只检查正式版；勾选「包含 Beta 版本」后检查 Beta/Alpha/RC 测试版 |
 | 多版本选择 | 发现多个新版本时打开版本列表，可自行选择要打开发布页的版本 |
 
-2.2.1 只做配置写入、日志和字体缓存修复；3.0.0 新增设置中心、自定义文本、字体选择等功能；3.1.0 新增可编辑语言文件 `config/lunarzh.lang`；3.1.1 为 `lunarzh.lang` 和 `lunarzh-tr.json` 补上原子写入、写前校验和自动备份；3.3.1 Beta8 修复版本链接确认框按钮无响应，补上链接确认回调和浏览器打开；3.3.1 Beta7 修复「网页设置 Beta」按钮在不可用界面被 Lunar 跳过渲染、底部留空的问题；3.3.1 Beta6 更新检查增加 5 秒冷却和按钮结果反馈，小窗口下也能看到检查状态；3.3.1 Beta5 更新检查支持多版本列表选择，不再只按最新版本跳转；3.3.1 Beta4 更新检查新增「包含 Beta 版本」复选框，默认只检查正式版；3.3.1 Beta3 新增启动更新检查和手动检查更新；3.3.1 Beta2 暂时下线网页设置，只能从原版设置里的「网页设置 Beta」进入且仅限主菜单；原版设置底部信息改为居中；游戏内统一进入原版设置，修复网页设置与容器界面抢画面、鼠标居中、无法关闭的问题；点击「网页设置 Beta」后立即关闭原版设置界面并显示网页，不再需要再点「完成」。3.3.0 Beta 新增网页版完整设置页和「汉」快捷面板，自定义文本采用分类侧边栏和英文/中文双列表格，分页固定在顶部和底部，设置主界面左右分栏更紧凑，底部显示版本、jar 校验值与作者，不改变译文与兼容逻辑。发布前建议按安装指南在本机再验证一次。
+2.2.1 只做配置写入、日志和字体缓存修复；3.0.0 新增设置中心、自定义文本、字体选择等功能；3.1.0 新增可编辑语言文件 `config/lunarzh.lang`；3.1.1 为 `lunarzh.lang` 和 `lunarzh-tr.json` 补上原子写入、写前校验和自动备份；3.3.1 RC1 设置界面底部新增系统标识（Windows/macOS/Linux 与架构），为多平台适配做准备；3.3.1 Beta8 修复版本链接确认框按钮无响应；3.3.1 Beta7 修复「网页设置 Beta」按钮在不可用界面被 Lunar 跳过渲染、底部留空的问题；3.3.1 Beta6 更新检查增加 5 秒冷却和按钮结果反馈，小窗口下也能看到检查状态；3.3.1 Beta5 更新检查支持多版本列表选择，不再只按最新版本跳转；3.3.1 Beta4 更新检查新增「包含 Beta 版本」复选框，默认只检查正式版；3.3.1 Beta3 新增启动更新检查和手动检查更新；3.3.1 Beta2 暂时下线网页设置，只能从原版设置里的「网页设置 Beta」进入且仅限主菜单；原版设置底部信息改为居中；游戏内统一进入原版设置，修复网页设置与容器界面抢画面、鼠标居中、无法关闭的问题；点击「网页设置 Beta」后立即关闭原版设置界面并显示网页，不再需要再点「完成」。3.3.0 Beta 新增网页版完整设置页和「汉」快捷面板，自定义文本采用分类侧边栏和英文/中文双列表格，分页固定在顶部和底部，设置主界面左右分栏更紧凑，底部显示版本、jar 校验值与作者，不改变译文与兼容逻辑。发布前建议按安装指南在本机再验证一次。
 
 Lunar 大版本更新可能改动类结构，遇到进游戏没汉化或崩溃，先删除本模组，等适配新版本。
 
@@ -254,12 +258,12 @@ flowchart LR
 
 | 项目 | 值 |
 | --- | --- |
-| 文件 | `LunarChinese-3.3.1Beta8.jar`（安装时重命名为 `LunarChinese.jar`） |
-| 版本 | `3.3.1Beta8` |
-| 大小 | `3,324,094` 字节 |
-| SHA-256 | `5CD92156F8E8B087EF3D0468E3F97611EFDFAD482AA94676A999FB3E4FCC0E91` |
+| 文件 | `LunarChinese-3.3.1RC1.jar`（可直接放进 mods，不需要改名） |
+| 版本 | `3.3.1RC1` |
+| 大小 | `3,326,898` 字节 |
+| SHA-256 | `FFA7E9D7DBF943B3C1BB012B7B06A0CF193D23DF5143C5406793CC2CCB96D76A` |
 
-本表对应 3.3.1 Beta8 发布包；Releases 页的历史版本和最新附件可能有不同的校验值，请以对应 Release 的附件为准。
+本表对应 3.3.1 RC1 发布包；Releases 页的历史版本和最新附件可能有不同的校验值，请以对应 Release 的附件为准。
 
 ### 稳定版
 
@@ -283,7 +287,7 @@ src/main/java/
 src/main/resources/lunarzh/
   zh_CN.json                      语言表
   i18n.js                         Web UI 翻译脚本
-  fonts/r.ttf, b.ttf, OFL.txt     Noto Sans SC 子集与许可证
+  fonts/r.ttf, b.ttf, OFL.txt     Noto Sans SC 子集与许可证（释放到 config/lunarzh/fonts）
 stubs/src/                        编译期空签名，不打包
 build.ps1                         构建脚本
 ```
@@ -296,15 +300,15 @@ build.ps1                         构建脚本
 <summary><b>装完进游戏还是英文？</b></summary>
 
 1. 确认是“完全退出”：游戏窗口关了但启动器还在后台，`-javaagent` 不会重新加载。到任务管理器结束所有 `Lunar Client` 和 `javaw` 进程，再启动
-2. 检查 `%USERPROFILE%\.lunarclient\settings\launcher.json` 的 `jvmArgs` 是否包含 `-javaagent:...\LunarChinese.jar`
-3. 确认 mods 目录只放了 `LunarChinese.jar`，没有别的版本
+2. 检查 `%USERPROFILE%\.lunarclient\settings\launcher.json` 的 `jvmArgs` 是否包含 `-javaagent:...\LunarChinese*.jar`
+3. 确认 mods 目录只放了一个 LunarChinese 模组 jar（文件名可以带版本号），没有别的版本
 
 </details>
 
 <details>
 <summary><b>启动时报 Duplicate mods 或直接崩溃？</b></summary>
 
-mods 目录里存在多个 LunarChinese 版本。删除旧版本，只保留 `LunarChinese.jar`；`.jar.disabled` 结尾的文件不会被加载，无影响。
+mods 目录里存在多个 LunarChinese 版本。删除旧版本，只保留一个 LunarChinese 模组 jar（文件名不限）；`.jar.disabled` 结尾的文件不会被加载，无影响。
 
 </details>
 
@@ -325,7 +329,7 @@ jar 内含 ASM 字节码库（用于运行时注入翻译），部分杀软会�
 <details>
 <summary><b>以后更新版本怎么装？</b></summary>
 
-直接用新版 `LunarChinese.jar` 覆盖 mods 目录里的旧文件即可，文件名保持不变，启动器参数不用改。
+直接用新版 jar 替换 mods 目录里的旧文件即可，文件名可以带版本号；首次启动会自动把当前路径写进 `-javaagent`，完全退出后再启动一次生效。
 
 </details>
 
@@ -392,6 +396,7 @@ jar 内含 ASM 字节码库（用于运行时注入翻译），部分杀软会�
 
 ## 版本记录
 
+- **3.3.1 RC1**：设置界面底部新增系统标识，显示 Windows/macOS/Linux 与架构；新增 `LunarZhPlatform` 平台变量（WINDOWS/MACOS/LINUX，1 或 0）与平台打开命令、启动器配置路径；内置 Noto Sans SC 字体随 jar 分发，首次启动释放到游戏目录 `config/lunarzh/fonts`，已存在不覆盖，系统字体列表与系统字体目录保留为可选入口；`-javaagent` 自动使用当前 jar 实际路径并替换旧版本参数，文件名可以带版本号、不需要改名；本次未做游戏内验证
 - **3.3.1 Beta8**：修复版本链接确认框按钮无响应，补上链接确认回调和浏览器打开；本次未做游戏内验证
 - **3.3.1 Beta7**：修复「网页设置 Beta」按钮在不可用界面被 Lunar 跳过渲染、底部留空的问题；按钮始终显示，点击时再判断是否可用；本次未做游戏内验证
 - **3.3.1 Beta6**：更新检查增加 5 秒冷却，连续点击不再重复请求接口；按钮检查完成后短暂显示「已是最新」；小窗口高度下也能看到检查结果；本次未做游戏内验证

@@ -1,5 +1,6 @@
 package lunarzh;
 
+import java.io.File;
 import java.io.IOException;
 
 import net.minecraft.client.gui.FontRenderer;
@@ -21,9 +22,10 @@ public class LunarZhFontGui extends GuiScreen {
         int cx = field_146294_l / 2;
         int y = field_146295_m / 2 - 90;
         field_146292_n.add(new GuiButton(1, cx - 120, y, 240, 20, "默认 Minecraft 字体"));
-        field_146292_n.add(new GuiButton(2, cx - 120, y + 26, 240, 20, "从系统字体选择"));
-        field_146292_n.add(new GuiButton(3, cx - 120, y + 52, 240, 20, "从字体文件选择"));
-        field_146292_n.add(new GuiButton(4, cx - 60, y + 90, 120, 20, "返回"));
+        field_146292_n.add(new GuiButton(2, cx - 120, y + 26, 240, 20, "使用内置字体"));
+        field_146292_n.add(new GuiButton(3, cx - 120, y + 52, 240, 20, "从系统字体选择（可选）"));
+        field_146292_n.add(new GuiButton(4, cx - 120, y + 78, 240, 20, "从字体文件选择"));
+        field_146292_n.add(new GuiButton(5, cx - 60, y + 112, 120, 20, "返回"));
     }
 
     @Override
@@ -35,12 +37,21 @@ public class LunarZhFontGui extends GuiScreen {
                 LunarZhConfig.save();
                 return;
             case 2:
-                field_146297_k.func_147108_a(new LunarZhFontListGui(this));
+                LunarZhFont.ensureBundledFonts(LunarZhFont.fontsDir());
+                File builtin = LunarZhFont.bundledRegular();
+                if (builtin.isFile()) {
+                    LunarZhConfig.fontMode = LunarZhFont.MODE_FILE;
+                    LunarZhConfig.fontValue = builtin.getAbsolutePath();
+                    LunarZhConfig.save();
+                }
                 return;
             case 3:
-                field_146297_k.func_147108_a(new LunarZhFontFileGui(this));
+                field_146297_k.func_147108_a(new LunarZhFontListGui(this));
                 return;
             case 4:
+                field_146297_k.func_147108_a(new LunarZhFontFileGui(this));
+                return;
+            case 5:
                 field_146297_k.func_147108_a(parent);
                 return;
             default:
@@ -65,7 +76,7 @@ public class LunarZhFontGui extends GuiScreen {
         }
         func_73732_a(fr, "字体只影响 Lunar 界面里的中文；原版与模组界面仍使用 Minecraft 字体",
                 field_146294_l / 2, field_146295_m - 28, 0x808080);
-        func_73732_a(fr, "建议选择带中文字形的字体，否则会出现方框",
+        func_73732_a(fr, "内置字体已释放到 config/lunarzh/fonts，可直接替换；系统字体选择是可选项",
                 field_146294_l / 2, field_146295_m - 16, 0x808080);
         super.func_73863_a(mouseX, mouseY, partialTicks);
     }

@@ -26,8 +26,7 @@ public class LunarZhFontFileGui extends GuiScreen {
 
     public LunarZhFontFileGui(GuiScreen parent) {
         this.parent = parent;
-        File fonts = new File("C:\\Windows\\Fonts");
-        this.dir = fonts.isDirectory() ? fonts : new File(System.getProperty("user.home"));
+        this.dir = LunarZhFont.fontsDir();
     }
 
     @Override
@@ -38,8 +37,9 @@ public class LunarZhFontFileGui extends GuiScreen {
         field_146292_n.add(new GuiButton(1, cx - 230, y, 70, 20, "上一页"));
         field_146292_n.add(new GuiButton(2, cx - 156, y, 70, 20, "下一页"));
         field_146292_n.add(new GuiButton(3, cx - 70, y, 70, 20, "上一级"));
-        field_146292_n.add(new GuiButton(4, cx + 4, y, 90, 20, "字体目录"));
+        field_146292_n.add(new GuiButton(4, cx + 4, y, 90, 20, "内置字体"));
         field_146292_n.add(new GuiButton(5, cx + 98, y, 70, 20, "取消"));
+        field_146292_n.add(new GuiButton(6, field_146294_l - 110, 4, 100, 20, "系统字体目录"));
         rebuild();
     }
 
@@ -104,15 +104,18 @@ public class LunarZhFontFileGui extends GuiScreen {
                 }
                 return;
             case 4:
-                File fonts = new File("C:\\Windows\\Fonts");
-                if (fonts.isDirectory()) {
-                    dir = fonts;
-                    page = 0;
-                    rebuild();
-                }
+                dir = LunarZhFont.fontsDir();
+                page = 0;
+                rebuild();
                 return;
             case 5:
                 field_146297_k.func_147108_a(parent);
+                return;
+            case 6:
+                dir = LunarZhPlatform.fontDir();
+                page = 0;
+                error = "";
+                rebuild();
                 return;
             default:
         }
@@ -159,7 +162,7 @@ public class LunarZhFontFileGui extends GuiScreen {
         int maxPage = Math.max(1, (entries.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         func_73732_a(fr, "第 " + (page + 1) + " / " + maxPage + " 页",
                 field_146294_l / 2, field_146295_m - 44, 0xA0A0A0);
-        func_73732_a(fr, "支持 .ttf / .otf / .ttc；点击字体文件立即应用",
+        func_73732_a(fr, "支持 .ttf / .otf / .ttc；内置字体在 config/lunarzh/fonts，点击字体文件立即应用",
                 field_146294_l / 2, field_146295_m - 56, 0x808080);
         super.func_73863_a(mouseX, mouseY, partialTicks);
     }

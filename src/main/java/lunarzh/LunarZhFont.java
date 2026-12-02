@@ -68,8 +68,64 @@ public final class LunarZhFont {
     private static Graphics2D measureGraphics;
     private static String[] systemFonts;
     private static final Map<String, Boolean> CJK_CACHE = new HashMap<String, Boolean>();
+    /** 内置字体的释放目录，例如 config/lunarzh/fonts */
+    private static File bundledDir;
 
     private LunarZhFont() {
+    }
+
+    /** 把模组内置的基础字体释放到配置目录，已存在时不覆盖，方便用户替换 */
+    public static void ensureBundledFonts(File dir) {
+        if (dir == null) {
+            return;
+        }
+        bundledDir = dir;
+        try {
+            if (!dir.isDirectory() && !dir.mkdirs()) {
+                return;
+            }
+            extract("/lunarzh/fonts/r.ttf", new File(dir, "LunarChinese-Regular.ttf"));
+            extract("/lunarzh/fonts/b.ttf", new File(dir, "LunarChinese-Bold.ttf"));
+            extract("/lunarzh/fonts/OFL.txt", new File(dir, "OFL.txt"));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 内置字体目录；未初始化时回退到当前目录下的 config/lunarzh/fonts */
+    public static File fontsDir() {
+        if (bundledDir != null) {
+            return bundledDir;
+        }
+        return new File("config/lunarzh/fonts");
+    }
+
+    /** 内置常规字体文件 */
+    public static File bundledRegular() {
+        return new File(fontsDir(), "LunarChinese-Regular.ttf");
+    }
+
+    private static void extract(String resource, File out) throws Exception {
+        if (out.isFile()) {
+            return;
+        }
+        java.io.InputStream in = LunarZhFont.class.getResourceAsStream(resource);
+        if (in == null) {
+            return;
+        }
+        java.io.FileOutputStream os = new java.io.FileOutputStream(out);
+        try {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                os.write(buf, 0, n);
+            }
+        } finally {
+            try {
+                in.close();
+            } catch (Throwable ignored) {
+            }
+            os.close();
+        }
     }
 
     public static void configure(int newMode, String newValue) {

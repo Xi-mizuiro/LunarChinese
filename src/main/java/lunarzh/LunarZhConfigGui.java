@@ -319,7 +319,7 @@ public class LunarZhConfigGui extends GuiScreen {
             Gui.func_73734_a(cbX + 2, cbY + 2, cbX + CB_SIZE - 2, cbY + CB_SIZE - 2, 0xFF4FC3F7);
         }
         fr.func_78276_b("包含 Beta 版本", cbX + CB_SIZE + 5, cbY + 2, cbHover ? 0xFFFFFF : 0xE0E0E0);
-        int statusY = field_146295_m >= 300 ? field_146295_m - 46 : field_146295_m - 30;
+        int statusY = field_146295_m >= 320 ? field_146295_m - 58 : field_146295_m - 30;
         if (field_146295_m >= 260) {
             String status = updateStatus();
             if (status != null) {
@@ -347,14 +347,16 @@ public class LunarZhConfigGui extends GuiScreen {
     private void drawCornerInfo(FontRenderer fr) {
         int cx = field_146294_l / 2;
         if (field_146294_l >= 360 && field_146295_m >= 320) {
-            int y = field_146295_m - 33;
+            int y = field_146295_m - 44;
             String size = LunarZhMeta.size() > 0 ? " · " + LunarZhMeta.sizeText() : "";
             drawRainbowCenter(fr, "LunarChinese " + LunarZhMod.VERSION + size, cx, y);
             drawCenter(fr, "SHA-256 " + LunarZhMeta.shortHash(), cx, y + 11, 0x808080);
             drawCenter(fr, "作者 " + LunarZhMeta.AUTHORS, cx, y + 22, 0x808080);
+            drawCenter(fr, "系统 " + LunarZhMeta.platform(), cx, y + 33, 0x707070);
         } else {
             drawCenter(fr, "v" + LunarZhMod.VERSION + " | " + LunarZhMeta.shortHash()
-                    + " | " + LunarZhMeta.AUTHORS, cx, field_146295_m - 11, 0x808080);
+                    + " | " + LunarZhMeta.AUTHORS + " | " + LunarZhMeta.platform(),
+                    cx, field_146295_m - 11, 0x808080);
         }
     }
 

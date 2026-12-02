@@ -144,11 +144,7 @@ public class LunarZhUpdateGui extends GuiScreen {
     @Override
     public void func_73878_a(boolean result, int id) {
         if (result && pendingUrl.length() > 0) {
-            try {
-                java.awt.Desktop.getDesktop().browse(new java.net.URI(pendingUrl));
-            } catch (Throwable t) {
-                LunarZhMod.log("open link failed: " + t);
-            }
+            LunarZhMeta.openUrl(pendingUrl);
         }
         field_146297_k.func_147108_a(this);
     }
