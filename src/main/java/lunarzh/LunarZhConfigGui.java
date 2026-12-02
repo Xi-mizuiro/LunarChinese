@@ -6,7 +6,6 @@ import java.util.Locale;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.gui.GuiConfirmOpenLink;
 import net.minecraft.client.gui.GuiScreen;
 
 /** LunarChinese 设置界面：左右分栏紧凑排列，屏幕底部显示版本、校验值与作者 */
@@ -164,7 +163,11 @@ public class LunarZhConfigGui extends GuiScreen {
             return null;
         }
         if (LunarZhUpdate.hasUpdate()) {
-            return "发现新版本 " + LunarZhUpdate.targetVersion() + "，点击按钮打开发布页";
+            int n = LunarZhUpdate.availableCount();
+            if (n > 1) {
+                return "发现 " + n + " 个新版本，点击选择";
+            }
+            return "发现新版本 " + LunarZhUpdate.targetVersion() + "，点击查看";
         }
         return "已是最新版本";
     }
@@ -267,8 +270,7 @@ public class LunarZhConfigGui extends GuiScreen {
                 return;
             case 23:
                 if (LunarZhUpdate.hasUpdate()) {
-                    field_146297_k.func_147108_a(new GuiConfirmOpenLink(
-                            this, LunarZhUpdate.targetUrl(), 0, true));
+                    field_146297_k.func_147108_a(new LunarZhUpdateGui(this));
                 } else {
                     LunarZhUpdate.checkAsync();
                 }

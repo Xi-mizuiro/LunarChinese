@@ -38,27 +38,74 @@ public final class LunarZhUpdate {
     public static volatile String notes = "";
     public static volatile String error = "";
     public static volatile long checkedAt;
+    /** 比当前版本新的发布列表，按版本从高到低排列 */
+    public static volatile java.util.List<Release> releases = new java.util.ArrayList<Release>();
 
     private LunarZhUpdate() {
     }
 
-    /** 当前勾选渠道对应的远端版本：勾选包含 Beta 时取测试版，否则只取正式版 */
-    public static String targetVersion() {
-        if (LunarZhConfig.updateBeta) {
-            return latest;
+    /** 单个可更新版本 */
+    public static final class Release {
+        public final String version;
+        public final String url;
+        public final boolean prerelease;
+
+        public Release(String version, String url, boolean prerelease) {
+            this.version = version;
+            this.url = url;
+            this.prerelease = prerelease;
         }
-        return isStable(stable) ? stable : "";
+    }
+
+    /** 当前勾选渠道对应的最新远端版本 */
+    public static String targetVersion() {
+        Release r = firstAvailable();
+        return r != null ? r.version : "";
     }
 
     public static String targetUrl() {
-        String u = LunarZhConfig.updateBeta ? url : stableUrl;
-        return validUrl(u) ? u : RELEASES;
+        Release r = firstAvailable();
+        return r != null && validUrl(r.url) ? r.url : RELEASES;
     }
 
-    /** 远端渠道版本高于当前版本时为 true */
+    /** 当前渠道存在比当前版本更新的版本时为 true */
     public static boolean hasUpdate() {
-        String t = targetVersion();
-        return t.length() > 0 && compare(t, LunarZhMod.VERSION) > 0;
+        return firstAvailable() != null;
+    }
+
+    public static int availableCount() {
+        int n = 0;
+        for (Release r : releases) {
+            if (visible(r)) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** 当前渠道下所有可用新版本，供选择列表使用 */
+    public static java.util.List<Release> available() {
+        java.util.List<Release> out = new java.util.ArrayList<Release>();
+        for (Release r : releases) {
+            if (visible(r)) {
+                out.add(r);
+            }
+        }
+        return out;
+    }
+
+    private static Release firstAvailable() {
+        for (Release r : releases) {
+            if (visible(r)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    /** 未勾选 Beta 时只显示正式版 */
+    private static boolean visible(Release r) {
+        return LunarZhConfig.updateBeta || (!r.prerelease && isStable(r.version));
     }
 
     public static void checkAsync() {
@@ -73,6 +120,7 @@ public final class LunarZhUpdate {
         stable = "";
         stableUrl = "";
         notes = "";
+        releases = new java.util.ArrayList<Release>();
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -112,6 +160,7 @@ public final class LunarZhUpdate {
         String newestUrl = "";
         String stableV = "";
         String stableU = "";
+        java.util.List<Release> found = new java.util.ArrayList<Release>();
         for (JsonElement el : arr) {
             JsonObject o = el.getAsJsonObject();
             if (optBool(o, "draft")) {
@@ -123,13 +172,17 @@ public final class LunarZhUpdate {
             }
             String ver = tag.substring(1);
             String html = opt(o, "html_url");
+            boolean pre = optBool(o, "prerelease") || !isStable(ver);
             if (newest.length() == 0) {
                 newest = ver;
                 newestUrl = html;
             }
-            if (!optBool(o, "prerelease") && isStable(ver) && stableV.length() == 0) {
+            if (!pre && stableV.length() == 0) {
                 stableV = ver;
                 stableU = html;
+            }
+            if (compare(ver, LunarZhMod.VERSION) > 0) {
+                found.add(new Release(ver, validUrl(html) ? html : "", pre));
             }
         }
         if (newest.length() == 0) {
@@ -139,6 +192,8 @@ public final class LunarZhUpdate {
         url = validUrl(newestUrl) ? newestUrl : "";
         stable = stableV;
         stableUrl = validUrl(stableU) ? stableU : "";
+        sortReleases(found);
+        releases = found;
         return true;
     }
 
@@ -175,11 +230,30 @@ public final class LunarZhUpdate {
                 error = "清单缺少版本号";
                 return false;
             }
+            java.util.List<Release> found = new java.util.ArrayList<Release>();
+            if (latest.length() > 0 && compare(latest, LunarZhMod.VERSION) > 0) {
+                found.add(new Release(latest, validUrl(url) ? url : "", !isStable(latest)));
+            }
+            if (stable.length() > 0 && !stable.equals(latest)
+                    && compare(stable, LunarZhMod.VERSION) > 0) {
+                found.add(new Release(stable, validUrl(stableUrl) ? stableUrl : "", false));
+            }
+            sortReleases(found);
+            releases = found;
             return true;
         } catch (Throwable e) {
             error = "清单解析失败";
             return false;
         }
+    }
+
+    private static void sortReleases(java.util.List<Release> list) {
+        java.util.Collections.sort(list, new java.util.Comparator<Release>() {
+            @Override
+            public int compare(Release a, Release b) {
+                return LunarZhUpdate.compare(b.version, a.version);
+            }
+        });
     }
 
     /** 只接受本仓库的发布页，避免镜像内容被篡改后跳到别处 */
