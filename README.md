@@ -22,7 +22,7 @@
 <a href="https://github.com/Xi-mizuiro/LunarChinese/issues">问题反馈</a>
 </p>
 
-<img alt="LunarChinese - Lunar Client 1.8 Chinese" src="assets/banner.svg" width="760">
+<img alt="LunarChinese - Lunar Client 1.8 Chinese" src="assets/banner.svg" width="760" loading="lazy">
 
 </div>
 
