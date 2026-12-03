@@ -22,7 +22,7 @@
 <a href="https://github.com/Xi-mizuiro/LunarChinese/issues">问题反馈</a>
 </p>
 
-<img alt="LunarChinese - Lunar Client 1.8 Chinese" src="assets/banner.webp" width="760">
+<img alt="LunarChinese - Lunar Client 1.8 Chinese" src="assets/banner.svg" width="760">
 
 </div>
 
@@ -292,7 +292,7 @@ src/main/resources/lunarzh/
   fonts/r.ttf, b.ttf, OFL.txt     Noto Sans SC 子集与许可证（释放到 config/lunarzh/fonts）
 stubs/src/                        编译期空签名，不打包
 build.ps1                         构建脚本
-assets/banner.webp                60fps 无损循环动画横幅
+assets/banner.svg                 开场 + 循环动画横幅（纯 SVG/CSS）
 ```
 
 <p align="right">(<a href="#readme-top">回到顶部</a>)</p>
