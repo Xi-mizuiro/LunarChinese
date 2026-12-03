@@ -7,12 +7,16 @@
 @keyframes moon-cycle{
   0%{transform:translate(-25.316%,0) scale(1.10)}
   15.625%{transform:translate(0,0) scale(1)}
-  100%{transform:translate(0,0) scale(1)}}
+  81.25%{transform:translate(0,0) scale(1);animation-timing-function:cubic-bezier(.4,0,.2,1)}
+  96.875%{transform:translate(-25.316%,0) scale(1.10)}
+  100%{transform:translate(-25.316%,0) scale(1.10)}}
 @keyframes text-cycle{
   0%{transform:translate(25.316%,0) scale(.94)}
   0.75%{transform:translate(25.316%,0) scale(.94)}
   16.375%{transform:translate(0,0) scale(1)}
-  100%{transform:translate(0,0) scale(1)}}
+  81.25%{transform:translate(0,0) scale(1);animation-timing-function:cubic-bezier(.4,0,.2,1)}
+  96.875%{transform:translate(25.316%,0) scale(.94)}
+  100%{transform:translate(25.316%,0) scale(.94)}}
 .sn{fill:#fff;opacity:.18;transform-box:fill-box;transform-origin:center;
   animation-name:twinkle;animation-iteration-count:infinite;
   animation-direction:alternate;animation-timing-function:ease-in-out}
