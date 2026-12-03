@@ -1,15 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1580 820" width="760" height="395" style="isolation:isolate">
 <style>
 .moon,.text{transform-box:view-box}
-.moon{transform-origin:50% 50%;animation:moon-in 1.25s cubic-bezier(.22,1,.36,1) both}
-.text{transform-origin:49.747% 50.488%;mix-blend-mode:difference;animation:text-in 1.25s cubic-bezier(.22,1,.36,1) .06s both}
+.moon{transform-origin:50% 50%;animation:moon-cycle 8s cubic-bezier(.22,1,.36,1) infinite both}
+.text{transform-origin:49.747% 50.488%;mix-blend-mode:difference;animation:text-cycle 8s cubic-bezier(.22,1,.36,1) infinite both}
 .moon path,.text path{fill:#fff}
-@keyframes moon-in{
-  from{transform:translate(-25.316%,0) scale(1.10)}
-  to{transform:translate(0,0) scale(1)}}
-@keyframes text-in{
-  from{transform:translate(25.316%,0) scale(.94)}
-  to{transform:translate(0,0) scale(1)}}
+@keyframes moon-cycle{
+  0%{transform:translate(-25.316%,0) scale(1.10)}
+  15.625%{transform:translate(0,0) scale(1)}
+  100%{transform:translate(0,0) scale(1)}}
+@keyframes text-cycle{
+  0%{transform:translate(25.316%,0) scale(.94)}
+  0.75%{transform:translate(25.316%,0) scale(.94)}
+  16.375%{transform:translate(0,0) scale(1)}
+  100%{transform:translate(0,0) scale(1)}}
 .sn{fill:#fff;opacity:.18;transform-box:fill-box;transform-origin:center;
   animation-name:twinkle;animation-iteration-count:infinite;
   animation-direction:alternate;animation-timing-function:ease-in-out}
@@ -71,7 +74,6 @@
       <linearGradient id="mtw2" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="-372" y2="0"><stop offset="0%" stop-color="#fff" stop-opacity="1.0"/><stop offset="60%" stop-color="#fff" stop-opacity="0.8"/><stop offset="90%" stop-color="#fff" stop-opacity="0.28"/><stop offset="100%" stop-color="#fff" stop-opacity="0.0"/></linearGradient>
       <linearGradient id="mtk2" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="-372" y2="0"><stop offset="0%" stop-color="#000" stop-opacity="1.0"/><stop offset="60%" stop-color="#000" stop-opacity="0.8"/><stop offset="90%" stop-color="#000" stop-opacity="0.28"/><stop offset="100%" stop-color="#000" stop-opacity="0.0"/></linearGradient>
     </defs>
-    <!-- 白：只在 logo 之外 -->
     <g mask="url(#metOut)">
     <g transform="translate(1500 -35)">
       <g class="mt" style="--dx:-1380.0px;--dy:856.0px;--delay:0s">
@@ -98,7 +100,6 @@
       </g>
     </g>
     </g>
-    <!-- 黑：只在 logo 之内（与视频的 |base-255| 等价） -->
     <g mask="url(#metIn)">
     <g transform="translate(1500 -35)">
       <g class="mt" style="--dx:-1380.0px;--dy:856.0px;--delay:0s">
