@@ -11,23 +11,23 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
 /**
- * 匹配 CFont（com/moonsworth/lunar/client/l/f/c/b）里的文本入口：
+ * 匹配 agent 在运行期按方法形状找到的 Lunar CFont 类里的文本入口
+ * （Lunar 每次更新都会重排混淆类名，所以这里不再写死包名）：
  *
  * 1) 凡是带 String 参数的绘制/量宽/换行方法，入口先把字符串过一遍 Bridge.translate()，
  *    这样"下拉框、按钮、标题"走的其它重载也能换成中文（Lunar 原生 UI 固定 en_US，
  *    语言资源改不动，只能在绘制层替换）。
- * 2) b.a(d,String,DDIZ)F -> 中文文本整段交给模组的 CJK 渲染（Bridge.tryDraw），
+ * 2) (pose,String,DDIZ)F -> 中文文本整段交给模组的 CJK 渲染（Bridge.tryDraw），
  *    并顺带做字号补偿。
- * 3) (String)F（om，量宽） -> 中文用模组 textWidth，保证居中/换行按中文宽度算。
+ * 3) (String)F（量宽） -> 中文用模组 textWidth，保证居中/换行按中文宽度算。
  *
  * 必须用 COMPUTE_FRAMES：JDK 17 在 retransform 时重新校验 StackMapTable。
  */
 public final class FontTransformer implements ClassFileTransformer {
 
-    private static final String BRIDGE = "com/moonsworth/lunar/client/l/f/c/LunarZhBridge";
+    /** 只允许改 Lunar 运行期按方法形状找到的字体实现类；否则注入会落到 java.io.* 等系统类，桥接类在那边不存在，直接 NoClassDefFoundError */
+    private static final String BRIDGE_SIMPLE = "LunarZhBridge";
     private static final String WIDTH_DESC = "(Ljava/lang/String;)F";
-    /** 只允许改 Lunar 的这个字体实现类；否则注入会落到 java.io.* 等系统类，桥接类在那边不存在，直接 NoClassDefFoundError */
-    private static final String TARGET_CLASS = "com/moonsworth/lunar/client/l/f/c/b";
     /** 所有 (字体, String, double, double, int, boolean) 形态的绘制重载：统一交给模组的 CJK 渲染，避免原生字体在 9px 下糊成重影 */
     private static final java.util.regex.Pattern DRAW_SHADOW =
             java.util.regex.Pattern.compile("^\\(L[^;]+;Ljava/lang/String;DDIZ\\)F$");
@@ -47,10 +47,12 @@ public final class FontTransformer implements ClassFileTransformer {
         if (classBeingRedefined == null) {
             return null;
         }
-        // 硬性限定目标类，别去碰 JDK/Forge 的类
-        if (!TARGET_CLASS.equals(className)) {
+        // 硬性限定目标类：只改 agent 在运行期按方法形状确认过的 Lunar 字体类
+        if (!LunarZhAgent.isFontTarget(className)) {
             return null;
         }
+        // Bridge 必须与目标类同包（Lookup.defineClass 的限制），包名随 Lunar 混淆版本变化，这里按目标类现算
+        final String bridge = className.substring(0, className.lastIndexOf('/') + 1) + BRIDGE_SIMPLE;
         try {
             ClassReader cr = new ClassReader(classfileBuffer);
             final boolean[] hit = new boolean[1];
@@ -111,7 +113,7 @@ public final class FontTransformer implements ClassFileTransformer {
                             // 先翻译字符串参数（所有带 String 的重载都覆盖）
                             if (stringSlot >= 0) {
                                 super.visitVarInsn(Opcodes.ALOAD, stringSlot);
-                                super.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE,
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, bridge,
                                         "translate", "(Ljava/lang/String;)Ljava/lang/String;", false);
                                 super.visitVarInsn(Opcodes.ASTORE, stringSlot);
                             }
@@ -119,10 +121,10 @@ public final class FontTransformer implements ClassFileTransformer {
                                 org.objectweb.asm.Label orig = new org.objectweb.asm.Label();
                                 // 把当前 CFont 实例交给桥接类，用来读字号做垂直居中补偿
                                 super.visitVarInsn(Opcodes.ALOAD, 0);
-                                super.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE,
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, bridge,
                                         "setFont", "(Ljava/lang/Object;)V", false);
                                 super.visitVarInsn(Opcodes.ALOAD, 2);
-                                super.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE,
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, bridge,
                                         "hasCjk", "(Ljava/lang/String;)Z", false);
                                 super.visitJumpInsn(Opcodes.IFEQ, orig);
                                 super.visitVarInsn(Opcodes.ALOAD, 2);
@@ -134,7 +136,7 @@ public final class FontTransformer implements ClassFileTransformer {
                                 } else {
                                     super.visitInsn(Opcodes.ICONST_0);
                                 }
-                                super.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE,
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, bridge,
                                         "tryDraw", "(Ljava/lang/String;DDIZ)F", false);
                                 super.visitInsn(Opcodes.FRETURN);
                                 super.visitLabel(orig);
@@ -142,11 +144,11 @@ public final class FontTransformer implements ClassFileTransformer {
                             if (width) {
                                 org.objectweb.asm.Label orig = new org.objectweb.asm.Label();
                                 super.visitVarInsn(Opcodes.ALOAD, 1);
-                                super.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE,
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, bridge,
                                         "hasCjk", "(Ljava/lang/String;)Z", false);
                                 super.visitJumpInsn(Opcodes.IFEQ, orig);
                                 super.visitVarInsn(Opcodes.ALOAD, 1);
-                                super.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE,
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, bridge,
                                         "width", "(Ljava/lang/String;)F", false);
                                 super.visitInsn(Opcodes.FRETURN);
                                 super.visitLabel(orig);
