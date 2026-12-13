@@ -1,9 +1,9 @@
 {
-  "stable": "3.3.3",
-  "stableUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.3",
-  "beta": "3.3.3",
-  "betaUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.3",
-  "notes": "3.3.3：适配 Lunar Client 2.23.33-2650，修复模组菜单中文空白",
+  "stable": "3.3.4",
+  "stableUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.4",
+  "beta": "3.3.4",
+  "betaUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.4",
+  "notes": "3.3.4：修复 FreeLook 视角设置重启后被重置",
   "game": "1.8.9",
   "tested": "Lunar Client 1.8.9 v2.23.33-2650 / canary b6a9183",
   "compatible": "Lunar Client 1.8.9 Forge v2.23.23-2648 及以上 2.23.x"

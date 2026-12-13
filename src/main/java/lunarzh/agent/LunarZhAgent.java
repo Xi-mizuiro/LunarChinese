@@ -66,6 +66,12 @@ public final class LunarZhAgent {
 
     public static void premain(String args, Instrumentation inst) {
         log("premain");
+        // 必须在游戏读设置之前：只修 FreeLook 的 mode；任何异常都不能影响启动
+        try {
+            SettingsNormalizer.run();
+        } catch (Throwable t) {
+            log("normalize skipped: " + t);
+        }
         start(inst);
     }
 
