@@ -91,7 +91,7 @@ LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交
 
 ### 验证安装
 
-- 模组列表显示 `LunarChinese 3.3.4`
+- 模组列表显示 `LunarChinese 3.3.5`
 - 打开模组面板（默认右 Shift），分类、模块名、设置项显示中文
 - 主菜单按钮显示“单人游戏 / 多人游戏 / 发现 / 商店”
 
@@ -161,12 +161,12 @@ LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交
 | 网页设置 Beta | 暂时下线 | 仅主菜单原版设置里的「网页设置 Beta」按钮进入，标注不稳定 |
 | 检查更新 | 开 | 启动后自动检查；只读取版本清单，不上传数据；可在 `config/lunarzh.cfg` 的 `general.updateCheck` 关闭 |
 | 包含 Beta 版本 | 关 | 勾选后更新检查包含 Beta/Alpha/RC 测试版；不勾选只检查正式版；对应 `general.updateBeta` |
+| 启动动画 | 开 | 启动时播放 LunarChinese 汉化动画；关闭后直接进入主菜单；对应 `general.introAnimation` |
 | 快捷面板 | 暂时隐藏 | 随网页设置一同下线，代码保留 |
 | 调试日志 | 关 | 输出到 `~/.lunarclient/lunarzh-agent.log` |
 | 自定义文本 | - | 按分类或搜索浏览全部译文（语言表 + 网页 UI），对照英文原文修改中文；保存后网页 UI 自动重载，「原生标签」分类只读参考 |
 | 语言文件 | - | 完整中文语料库释放到 `config/lunarzh.lang`，可直接编辑；设置里可重新加载/重新导出，旧文件备份为 `.bak` |
 | 选择字体 | Minecraft | 支持内置字体、系统字体列表、系统字体目录和自定义 `.ttf/.otf/.ttc` 字体文件；内置字体释放到游戏目录 `config/lunarzh/fonts`，可直接替换 |
-| 系统标识 | 自动 | 设置界面底部显示当前系统与架构，例如 `Windows x64`、`macOS arm64`，方便多平台反馈 |
 
 配置保存在 `config/lunarzh.cfg`；GUI 里保存的自定义译文在 `config/lunarzh-tr.json`；完整可编辑语料库在 `config/lunarzh.lang`，语言表写 `key=中文`，网页 UI 写 `web|English=中文`，只应用与内置译文不同的行。
 
@@ -179,20 +179,22 @@ LunarChinese 在运行时定位 CFont 的绘制入口，把含中文的文本交
 | v2.23.23-2648 | 2.2 已验证 |
 | v2.23.24-2648 | 2.2 已验证 |
 | v2.23.26-2649 | 3.3.1 Beta2 已验证，3.3.2 沿用 |
-| v2.23.33-2650 | 3.3.3 / 3.3.4 已验证 |
+| v2.23.33-2650 | 3.3.4 / 3.3.5 已验证 |
 | canary 72ec502 | 2.2 已验证；2.2.1 沿用 |
 | canary 0cea5e8 | 3.3.1 Beta2 已验证，3.3.2 沿用 |
-| canary b6a9183 | 3.3.3 / 3.3.4 已验证 |
+| canary b6a9183 | 3.3.4 / 3.3.5 已验证 |
 
-### 3.3.4 测试与兼容
+### 3.3.5 测试与兼容
 
 | 项目 | 内容 |
 | --- | --- |
-| 测试游戏版本 | Lunar Client 1.8.9 (v2.23.33-2650) / canary b6a9183；3.3.4 已在本机验证 |
+| 测试游戏版本 | Lunar Client 1.8.9 (v2.23.33-2650) / canary b6a9183；3.3.5 已在本机验证 |
 | 兼容版本 | Lunar Client 1.8.9 Forge v2.23.23-2648 及以上 2.23.x；更早版本未验证 |
 | 更新检查 | 启动后拉取仓库根目录 `update.json`，只读取版本信息，不上传数据；`general.updateCheck=false` 可关闭 |
 | 更新渠道 | 默认只检查正式版；勾选「包含 Beta 版本」后检查 Beta/Alpha/RC 测试版 |
 | 多版本选择 | 发现多个新版本时打开版本列表，可自行选择要打开发布页的版本 |
+
+3.3.5 整理了兼容设置界面：按钮纵向留 4px 间隙、左右两栏间隔 16px，底部一排按钮间距加宽；底部不再显示 SHA-256、jar 大小和系统信息，只留版本与作者，主界面底部也不再显示大小与哈希。新增「启动动画」复选框（`general.introAnimation`），关掉后启动直接进主菜单。
 
 3.3.4 修复 FreeLook 视角设置在重启后被重置：Lunar 的读档早于中文语言表注入，FreeLook 的 `mode` 按本地化显示名序列化，中文状态下存进去的「前进」在下次读档时匹配不上 `Forward`，回落到默认第三人称。现在 agent 在 `premain`（读档之前）只把 FreeLook 的 `mode` 归一化为英文显示名，`mods.json` 改动后同步更新 `.monolithic-sha256` 里的对应哈希；其它设置和文件一律不碰，异常只记日志、不阻塞启动。
 
@@ -262,17 +264,18 @@ flowchart LR
 
 | 项目 | 值 |
 | --- | --- |
-| 文件 | `LunarChinese-3.3.4.jar`（可直接放进 mods，不需要改名） |
-| 版本 | `3.3.4` |
-| 大小 | `3,352,261` 字节 |
-| SHA-256 | `9C9D704B8D625D2C6F3052594862D0D6BAF320952B821605A6A63F1BC9B6342B` |
+| 文件 | `LunarChinese-3.3.5.jar`（可直接放进 mods，不需要改名） |
+| 版本 | `3.3.5` |
+| 大小 | `3,351,930` 字节 |
+| SHA-256 | `1AA60DEDE5CDA0BE22EFAFFC31423A71CFBCC6F9A9BC95EAF612EB34E1C4E58B` |
 
-本表对应 3.3.4 发布包；Releases 页的历史版本和最新附件可能有不同的校验值，请以对应 Release 的附件为准。
+本表对应 3.3.5 发布包；Releases 页的历史版本和最新附件可能有不同的校验值，请以对应 Release 的附件为准。
 
 ### 稳定版
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
+| `3.3.5` | `LunarChinese-3.3.5.jar` | `3,351,930` 字节 | `1AA60DEDE5CDA0BE22EFAFFC31423A71CFBCC6F9A9BC95EAF612EB34E1C4E58B` |
 | `3.3.4` | `LunarChinese-3.3.4.jar` | `3,352,261` 字节 | `9C9D704B8D625D2C6F3052594862D0D6BAF320952B821605A6A63F1BC9B6342B` |
 | `3.3.3` | `LunarChinese-3.3.3.jar` | `3,342,641` 字节 | `9C9D9A739AE071C2885ABEC5AACAF4B3F246EB83525FB679A7CDCE6D4B73A980` |
 | `3.3.2` | `LunarChinese-3.3.2.jar` | `3,326,899` 字节 | `8A9E8FE30681328C49C4C04E0FC1B7D87122DAF97C6A846E8C37C4520B994692` |
@@ -280,7 +283,7 @@ flowchart LR
 | `3.2.1` | `LunarChinese.jar` | `3,293,776` 字节 | `3B1F180B92A8BFB2CB6BDA7E04A8A1B82B79E21CA4480B3FD686ABAB94DF022B` |
 | `3.2.0` | `LunarChinese.jar` | `3,293,441` 字节 | `8537944E3050C438FE40B78F8A61DF3C91A52D69C3B06F14E0CADA05EF824CA5` |
 
-`3.3.4` 是当前推荐的稳定版，在 3.3.3 的混淆适配基础上修复 FreeLook 视角设置在重启后被重置的问题；`3.3.2` 及更早版本在 2026-12-05 之后的 Lunar 构建上字体 Hook 会失效。
+`3.3.5` 是当前推荐的稳定版，在 3.3.3 的混淆适配、3.3.4 的 FreeLook 修复基础上，整理了设置界面并新增启动动画开关；`3.3.2` 及更早版本在 2026-12-05 之后的 Lunar 构建上字体 Hook 会失效。
 
 <p align="right">(<a href="#readme-top">回到顶部</a>)</p>
 
@@ -324,7 +327,7 @@ mods 目录里存在多个 LunarChinese 版本。删除旧版本，只保留一�
 <details>
 <summary><b>FreeLook 视角设置重启后变回第三人称？</b></summary>
 
-3.3.4 已修复：Lunar 读档早于中文语言表注入，FreeLook 的 `mode` 用本地化显示名保存，中文状态的「前进」下次读档匹配不上 `Forward` 就回落默认值。3.3.4 会在启动前把 FreeLook 的 `mode` 归一化为英文，并在 `lunarzh-agent.log` 里留下 `normalize ... -> Forward`。确认 mods 里是 3.3.4，且启动器完全退出后再启动。
+3.3.4 已修复：Lunar 读档早于中文语言表注入，FreeLook 的 `mode` 用本地化显示名保存，中文状态的「前进」下次读档匹配不上 `Forward` 就回落默认值。3.3.4 会在启动前把 FreeLook 的 `mode` 归一化为英文，并在 `lunarzh-agent.log` 里留下 `normalize ... -> Forward`。确认 mods 里是 3.3.4 或更高版本（当前 3.3.5），且启动器完全退出后再启动。
 
 </details>
 
@@ -412,6 +415,7 @@ jar 内含 ASM 字节码库（用于运行时注入翻译），部分杀软会�
 
 ## 版本记录
 
+- **3.3.5**：整理兼容设置界面：按钮纵向留 4px 间隙、左右两栏间隔 16px、底部按钮间距加宽；去掉底部的 SHA-256、jar 大小和系统信息，只留版本与作者，主界面底部同步去掉大小与哈希；新增「启动动画」复选框，对应 `general.introAnimation`，关闭后启动直接进主菜单
 - **3.3.4**：修复 FreeLook 视角设置重启后被重置。Lunar 读档早于中文语言表注入，FreeLook 的 `mode` 按本地化显示名序列化，中文状态保存的「前进」下次读档匹配不上 `Forward`，回落到默认第三人称；现在 agent 在 `premain` 读档前只归一化 FreeLook 的 `mode`，并同步 `.monolithic-sha256`，其它设置不动
 - **3.3.3**：适配 Lunar Client `v2.23.33-2650` / canary `b6a9183`（2026-12-05 更新）的混淆重排；CFont 改为按方法形状定位，桥接类运行期重打包到目标类同包后定义，修复模组菜单等原生界面中文空白；本机已用该版本验证
 - **3.3.2**：修复从 Config 或兼容界面进入设置时显示无效「网页设置 Beta」入口的问题；不可用时隐藏该按钮并重排底部按钮，主菜单 F7 入口保持不变

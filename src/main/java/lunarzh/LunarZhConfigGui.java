@@ -8,7 +8,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 
-/** LunarChinese 设置界面：左右分栏紧凑排列，屏幕底部显示版本、校验值与作者 */
+/** LunarChinese 设置界面：左右分栏留出呼吸空间，底部只显示版本与作者 */
 public class LunarZhConfigGui extends GuiScreen {
 
     private static final float[] YK_VALUES = {-1.0f, -0.5f, 0.0f, 0.5f, 1.0f, 1.5f, 2.0f};
@@ -30,10 +30,19 @@ public class LunarZhConfigGui extends GuiScreen {
     private GuiButton bLang;
     private GuiButton bWebBeta;
     private GuiButton bCheck;
-    private int cbX;
-    private int cbY;
-    private int cbW;
+    private int betaCbX;
+    private int betaCbY;
+    private int betaCbW;
+    private int introCbX;
+    private int introCbY;
+    private int introCbW;
     private static final int CB_SIZE = 11;
+    /** 左右两栏之间的间距 */
+    private static final int COL_GAP = 16;
+    /** 按钮行之间额外留出的空隙 */
+    private static final int ROW_GAP = 4;
+    /** 底部一排按钮之间的间距 */
+    private static final int BTN_GAP = 8;
     private boolean webBetaAvailable;
     private int ykIndex = 2;
     private int keyIndex = 0;
@@ -60,12 +69,12 @@ public class LunarZhConfigGui extends GuiScreen {
                 && parent.getClass().getName().startsWith("com.moonsworth.lunar.legacy.wrapper");
         twoColumns = width >= 300;
         int rows = twoColumns ? 6 : 12;
-        step = twoColumns ? (height < 300 ? 17 : 19) : 16;
-        int btnH = step - 1;
-        btnW = twoColumns ? Math.min(170, (width - 32) / 2) : Math.min(220, width - 24);
+        step = twoColumns ? (height < 300 ? 21 : 22) : 17;
+        int btnH = step - ROW_GAP;
+        btnW = twoColumns ? Math.min(170, (width - 40) / 2) : Math.min(220, width - 24);
         startY = Math.max(58, height / 2 - (rows * step) / 2);
-        leftX = twoColumns ? cx - btnW - 4 : cx - btnW / 2;
-        rightX = cx + 4;
+        leftX = twoColumns ? cx - btnW - COL_GAP / 2 : cx - btnW / 2;
+        rightX = cx + COL_GAP / 2;
         int[] xs = new int[12];
         int[] ys = new int[12];
         for (int i = 0; i < 12; i++) {
@@ -98,31 +107,36 @@ public class LunarZhConfigGui extends GuiScreen {
         field_146292_n.add(bText);
         field_146292_n.add(bFont);
         field_146292_n.add(bLang);
-        int cbY = startY + rows * step + 7;
-        int bottom = cbY + 15;
-        int cbText = field_146297_k.field_71466_p.func_78256_a("包含 Beta 版本");
-        cbW = CB_SIZE + 5 + cbText;
-        cbX = cx - cbW / 2;
-        this.cbY = cbY;
+        int cbRowY = startY + rows * step + 8;
+        int bottom = cbRowY + 16;
+        FontRenderer fr = field_146297_k.field_71466_p;
+        betaCbW = CB_SIZE + 5 + fr.func_78256_a("包含 Beta 版本");
+        introCbW = CB_SIZE + 5 + fr.func_78256_a("启动动画");
+        int cbTotal = betaCbW + 18 + introCbW;
+        int cbLeft = cx - cbTotal / 2;
+        betaCbX = cbLeft;
+        betaCbY = cbRowY;
+        introCbX = cbLeft + betaCbW + 18;
+        introCbY = cbRowY;
         int buttonCount = webBetaAvailable ? 4 : 3;
-        int bw = Math.min(92, (width - 20) / buttonCount - 4);
-        int total = bw * buttonCount + (buttonCount - 1) * 4;
+        int bw = Math.min(92, (width - 24) / buttonCount - BTN_GAP);
+        int total = bw * buttonCount + (buttonCount - 1) * BTN_GAP;
         int bx = cx - total / 2;
         field_146292_n.add(new GuiButton(20, bx, bottom, bw, 20, "恢复默认"));
-        int nextX = bx + bw + 4;
+        int nextX = bx + bw + BTN_GAP;
         if (webBetaAvailable) {
             bWebBeta = new GuiButton(22, nextX, bottom, bw, 20, "网页设置 Beta");
             // Lunar 的按钮渲染会跳过 disabled 按钮，这里保持可用，点击后由 requestWebPanel 打开网页
             bWebBeta.field_146125_m = true;
             field_146292_n.add(bWebBeta);
-            nextX += bw + 4;
+            nextX += bw + BTN_GAP;
         } else {
             // 从 Config 或兼容界面进入时网页层不可用，不显示无效入口
             bWebBeta = null;
         }
         bCheck = new GuiButton(23, nextX, bottom, bw, 20, "检查更新");
         field_146292_n.add(bCheck);
-        field_146292_n.add(new GuiButton(21, nextX + bw + 4, bottom, bw, 20, "完成"));
+        field_146292_n.add(new GuiButton(21, nextX + bw + BTN_GAP, bottom, bw, 20, "完成"));
         refresh();
     }
 
@@ -162,27 +176,6 @@ public class LunarZhConfigGui extends GuiScreen {
             return "已是最新";
         }
         return "检查更新";
-    }
-
-    /** 更新检查状态文案，未检查过时不显示 */
-    private static String updateStatus() {
-        if (LunarZhUpdate.checking) {
-            return "正在检查更新...";
-        }
-        if (LunarZhUpdate.error.length() > 0) {
-            return "检查更新失败：" + LunarZhUpdate.error;
-        }
-        if (!LunarZhUpdate.checked) {
-            return null;
-        }
-        if (LunarZhUpdate.hasUpdate()) {
-            int n = LunarZhUpdate.availableCount();
-            if (n > 1) {
-                return "发现 " + n + " 个新版本，点击选择";
-            }
-            return "发现新版本 " + LunarZhUpdate.targetVersion() + "，点击查看";
-        }
-        return "已是最新版本";
     }
 
     private static String label(String name, boolean on) {
@@ -322,30 +315,21 @@ public class LunarZhConfigGui extends GuiScreen {
             fr.func_78276_b("选项与工具", rightX + 2, startY - 11, 0x909090);
         }
         super.func_73863_a(mouseX, mouseY, partialTicks);
-        boolean cbHover = mouseX >= cbX && mouseX < cbX + cbW && mouseY >= cbY && mouseY < cbY + 13;
-        Gui.func_73734_a(cbX, cbY, cbX + CB_SIZE, cbY + CB_SIZE, cbHover ? 0xFFFFFFFF : 0xFFA0A0A0);
-        Gui.func_73734_a(cbX + 1, cbY + 1, cbX + CB_SIZE - 1, cbY + CB_SIZE - 1, 0xFF101010);
-        if (LunarZhConfig.updateBeta) {
-            Gui.func_73734_a(cbX + 2, cbY + 2, cbX + CB_SIZE - 2, cbY + CB_SIZE - 2, 0xFF4FC3F7);
-        }
-        fr.func_78276_b("包含 Beta 版本", cbX + CB_SIZE + 5, cbY + 2, cbHover ? 0xFFFFFF : 0xE0E0E0);
-        int statusY = field_146295_m >= 320 ? field_146295_m - 58 : field_146295_m - 30;
-        if (field_146295_m >= 260) {
-            String status = updateStatus();
-            if (status != null) {
-                int color = LunarZhUpdate.hasUpdate() ? 0x60E0A0
-                        : (LunarZhUpdate.error.length() > 0 ? 0xC06060 : 0x909090);
-                func_73732_a(fr, status, cx, statusY, color);
-            }
-        }
+        drawCheck(fr, "包含 Beta 版本", betaCbX, betaCbY, LunarZhConfig.updateBeta, mouseX, mouseY);
+        drawCheck(fr, "启动动画", introCbX, introCbY, LunarZhConfig.intro, mouseX, mouseY);
         drawCornerInfo(fr);
     }
 
     @Override
     public void func_73864_a(int mouseX, int mouseY, int mouseButton) throws IOException {
-        if (mouseButton == 0 && mouseX >= cbX && mouseX < cbX + cbW
-                && mouseY >= cbY && mouseY < cbY + 13) {
+        if (mouseButton == 0 && inCheck(mouseX, mouseY, betaCbX, betaCbY, betaCbW)) {
             LunarZhConfig.updateBeta = !LunarZhConfig.updateBeta;
+            LunarZhConfig.save();
+            refresh();
+            return;
+        }
+        if (mouseButton == 0 && inCheck(mouseX, mouseY, introCbX, introCbY, introCbW)) {
+            LunarZhConfig.intro = !LunarZhConfig.intro;
             LunarZhConfig.save();
             refresh();
             return;
@@ -353,21 +337,33 @@ public class LunarZhConfigGui extends GuiScreen {
         super.func_73864_a(mouseX, mouseY, mouseButton);
     }
 
-    /** 底部信息：居中显示，避开右下角 Lunar 图标 */
+    private static boolean inCheck(int mx, int my, int x, int y, int w) {
+        return mx >= x && mx < x + w && my >= y && my < y + CB_SIZE;
+    }
+
+    /** 底部信息：只保留版本与作者 */
     private void drawCornerInfo(FontRenderer fr) {
         int cx = field_146294_l / 2;
         if (field_146294_l >= 360 && field_146295_m >= 320) {
-            int y = field_146295_m - 44;
-            String size = LunarZhMeta.size() > 0 ? " · " + LunarZhMeta.sizeText() : "";
-            drawRainbowCenter(fr, "LunarChinese " + LunarZhMod.VERSION + size, cx, y);
-            drawCenter(fr, "SHA-256 " + LunarZhMeta.shortHash(), cx, y + 11, 0x808080);
-            drawCenter(fr, "作者 " + LunarZhMeta.AUTHORS, cx, y + 22, 0x808080);
-            drawCenter(fr, "系统 " + LunarZhMeta.platform(), cx, y + 33, 0x707070);
+            drawRainbowCenter(fr, "LunarChinese " + LunarZhMod.VERSION, cx, field_146295_m - 26);
+            drawCenter(fr, "作者 " + LunarZhMeta.AUTHORS, cx, field_146295_m - 14, 0x808080);
         } else {
-            drawCenter(fr, "v" + LunarZhMod.VERSION + " | " + LunarZhMeta.shortHash()
-                    + " | " + LunarZhMeta.AUTHORS + " | " + LunarZhMeta.platform(),
+            drawCenter(fr, "v" + LunarZhMod.VERSION + " · " + LunarZhMeta.AUTHORS,
                     cx, field_146295_m - 11, 0x808080);
         }
+    }
+
+    /** 复选框：方框 + 文字，整行可点 */
+    private static void drawCheck(FontRenderer fr, String text, int x, int y,
+            boolean on, int mouseX, int mouseY) {
+        int w = CB_SIZE + 5 + fr.func_78256_a(text);
+        boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + CB_SIZE;
+        Gui.func_73734_a(x, y, x + CB_SIZE, y + CB_SIZE, hover ? 0xFFFFFFFF : 0xFFA0A0A0);
+        Gui.func_73734_a(x + 1, y + 1, x + CB_SIZE - 1, y + CB_SIZE - 1, 0xFF101010);
+        if (on) {
+            Gui.func_73734_a(x + 2, y + 2, x + CB_SIZE - 2, y + CB_SIZE - 2, 0xFF4FC3F7);
+        }
+        fr.func_78276_b(text, x + CB_SIZE + 5, y + 2, hover ? 0xFFFFFF : 0xE0E0E0);
     }
 
     /**

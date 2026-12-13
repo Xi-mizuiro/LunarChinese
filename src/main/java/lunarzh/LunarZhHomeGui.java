@@ -117,10 +117,7 @@ public class LunarZhHomeGui extends GuiScreen {
         actionButton(fr, "设置", setRect, true);
         actionButton(fr, "兼容界面", compatRect, false);
 
-        // 底部信息
-        String sizeText = LunarZhMeta.sizeText();
-        String foot = (sizeText.isEmpty() ? "" : sizeText + "  ·  ") + "SHA-256 " + LunarZhMeta.shortHash();
-        drawCentered(fr, foot, cx, footY - 10, 0xFF6E6E78);
+        // 底部只保留快捷键提示
         drawCentered(fr, "按 Shift+F7 直接进入兼容界面", cx, footY, 0xFF4A4A54);
     }
 

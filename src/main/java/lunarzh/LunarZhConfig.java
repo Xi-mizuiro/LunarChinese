@@ -28,6 +28,8 @@ public final class LunarZhConfig {
     public static volatile boolean updateCheck = true;
     /** 更新检查是否包含 Beta/Alpha 测试版本；关闭时只检查正式版 */
     public static volatile boolean updateBeta = false;
+    /** 启动时播放汉化动画；关闭后直接进主菜单 */
+    public static volatile boolean intro = true;
     public static volatile int fontMode = LunarZhFont.MODE_DEFAULT;
     public static volatile String fontValue = "";
 
@@ -44,6 +46,7 @@ public final class LunarZhConfig {
     private static Property pCompatGui;
     private static Property pUpdateCheck;
     private static Property pUpdateBeta;
+    private static Property pIntro;
     private static Property pFontMode;
     private static Property pFontValue;
     private static volatile boolean dirty = true;
@@ -72,6 +75,8 @@ public final class LunarZhConfig {
                     "启动后检查更新；只拉取版本清单，不上传任何数据");
             pUpdateBeta = cfg.get("general", "updateBeta", false,
                     "更新检查包含 Beta/Alpha 测试版本；关闭时只检查正式版");
+            pIntro = cfg.get("general", "introAnimation", true,
+                    "启动时播放汉化动画；关闭后直接进入主菜单");
             pFontMode = cfg.get("font", "mode", 0, "字体模式：0 默认，1 系统字体，2 字体文件");
             pFontValue = cfg.get("font", "value", "", "系统字体名或字体文件绝对路径");
             enabled = pEnabled.getBoolean();
@@ -86,6 +91,7 @@ public final class LunarZhConfig {
             compatGui = pCompatGui.getBoolean();
             updateCheck = pUpdateCheck.getBoolean();
             updateBeta = pUpdateBeta.getBoolean();
+            intro = pIntro.getBoolean();
             fontMode = pFontMode.getInt();
             fontValue = pFontValue.getString();
             if (cfg.hasChanged()) {
@@ -113,6 +119,7 @@ public final class LunarZhConfig {
                 pCompatGui.set(compatGui);
                 pUpdateCheck.set(updateCheck);
                 pUpdateBeta.set(updateBeta);
+                pIntro.set(intro);
                 pFontMode.set(fontMode);
                 pFontValue.set(fontValue);
                 cfg.save();
@@ -138,6 +145,7 @@ public final class LunarZhConfig {
         compatGui = false;
         updateCheck = true;
         updateBeta = false;
+        intro = true;
         fontMode = LunarZhFont.MODE_DEFAULT;
         fontValue = "";
         save();
