@@ -1,9 +1,9 @@
 {
-  "stable": "3.3.5",
-  "stableUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.5",
-  "beta": "3.3.5",
-  "betaUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.5",
-  "notes": "3.3.5：整理设置界面间距，去掉底部哈希与系统信息，新增启动动画开关",
+  "stable": "3.3.6",
+  "stableUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.6",
+  "beta": "3.3.6",
+  "betaUrl": "https://github.com/Xi-mizuiro/LunarChinese/releases/tag/v3.3.6",
+  "notes": "3.3.6：修复 Lunar Client 2026-12-19 更新后汉化失效、部分未汉化的问题，补全语言表与网页 UI 新增词条",
   "game": "1.8.9",
   "tested": "Lunar Client 1.8.9 v2.23.33-2650 / canary b6a9183",
   "compatible": "Lunar Client 1.8.9 Forge v2.23.23-2648 及以上 2.23.x"

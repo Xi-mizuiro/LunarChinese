@@ -744,7 +744,8 @@
         "heapDumping": "正在写入约 $0 MB 的堆转储... 完成前游戏会暂时卡住",
         "heapDumpInProgress": "堆转储正在写入中",
         "heapDumpSaved": "堆转储已保存到 $0。其中包含游戏内存中的所有内容，包括你的登录会话，因此请仅与 Lunar Client 工作人员分享",
-        "heapDumpFailed": "写入堆转储失败: $0"
+        "heapDumpFailed": "写入堆转储失败: $0",
+        "collectingInBackground": "Lunar 正在后台收集 FPS 数据，完成后会自动结束"
       }
     },
     "VIEW_ANGLES": {
@@ -3312,6 +3313,148 @@
         "block": "屏蔽",
         "morePopups": "还有 $0 个"
       }
+    },
+    "TOOLTIP_PREVIEW": {
+      "details": {
+        "name": "提示框预览",
+        "description": "在物品的提示框中直接预览其内容。"
+      }
+    },
+    "TOOLTIP_PREVIEW_SHULKER": {
+      "details": {
+        "name": "潜影盒预览",
+        "description": ""
+      }
+    },
+    "TOOLTIP_PREVIEW_PICK_BLOCK": {
+      "details": {
+        "name": "选取方块预览",
+        "description": "显示在创造模式下按住 Ctrl + 选取方块所取得容器的预览，例如箱子、木桶、漏斗等。"
+      }
+    },
+    "TOOLTIP_PREVIEW_ENDER_CHEST": {
+      "details": {
+        "name": "末影箱预览",
+        "description": "显示你的末影箱预览，内容为你在该世界或服务器上次打开时的状态。"
+      }
+    },
+    "TOOLTIP_PREVIEW_MAP": {
+      "details": {
+        "name": "地图预览",
+        "description": ""
+      }
+    },
+    "SKYBLOCK_UNOPENED_CHESTS_HUD": {
+      "details": {
+        "name": "未开启宝箱 HUD",
+        "description": "显示你有多少个尚未开启的地牢或 Kuudra 宝箱。"
+      },
+      "info": {
+        "unopenedChests": "未开启宝箱"
+      }
+    },
+    "PROFIT_TRACKER": {
+      "details": {
+        "name": "收益统计",
+        "description": "统计你在 SkyBlock 各项活动中赚取的金币，并把每次会话保存到历史记录。\n§c只有在 Hypixel 的 /settings 中开启 Sack Notifications，收入背包的物品才会被计入。"
+      },
+      "info": {
+        "openWindow": "打开收益统计窗口",
+        "unusedHint": "开始一项活动后即可统计",
+        "showList": "点击显示完整列表",
+        "showIcons": "点击显示图标",
+        "clickToPause": "点击暂停",
+        "clickToResume": "点击继续",
+        "clickToStart": "点击开始一次统计",
+        "idle": "空闲",
+        "endsIn": "$0 后结束",
+        "listPosition": "第 $0-$1 项，共 $2 项",
+        "scrollMore": "滚动查看更多",
+        "costs": "成本",
+        "amount": "数量：$0",
+        "each": "单价：$0",
+        "total": "总计：$0",
+        "unreadSackItems": "* Hypixel 隐藏了 $0 个背包物品（$1）",
+        "unreadSackItemsHint": "本次会话中这类物品不会被计入。"
+      },
+      "copyName": "复制 $0",
+      "subActivityGroups": {
+        "catacombs": "地下墓穴",
+        "masterMode": "大师模式",
+        "locations": "地点",
+        "festivals": "节日活动",
+        "trophies": "奖杯"
+      },
+      "subActivities": {
+        "slayer": {
+          "all": "所有 Slayer Boss",
+          "revenant": "Revenant Horror",
+          "tarantula": "Tarantula Broodfather",
+          "sven": "Sven Packmaster",
+          "voidgloom": "Voidgloom Seraph",
+          "inferno": "Inferno Demonlord",
+          "riftstalker": "Riftstalker Bloodfiend"
+        },
+        "dungeons": {
+          "all": "所有地牢",
+          "f1": "第 1 层",
+          "f2": "第 2 层",
+          "f3": "第 3 层",
+          "f4": "第 4 层",
+          "f5": "第 5 层",
+          "f6": "第 6 层",
+          "f7": "第 7 层",
+          "m1": "大师模式 1",
+          "m2": "大师模式 2",
+          "m3": "大师模式 3",
+          "m4": "大师模式 4",
+          "m5": "大师模式 5",
+          "m6": "大师模式 6",
+          "m7": "大师模式 7"
+        },
+        "mining": {
+          "all": "所有挖矿",
+          "dwarven_mines": "矮人矿井",
+          "crystal_hollows": "水晶洞穴",
+          "glacite_mineshafts": "Glacite 隧道"
+        },
+        "foraging": {
+          "all": "所有砍伐",
+          "galatea": "Galatea",
+          "torrhus_canyon": "Torrhus Canyon",
+          "park": "公园"
+        },
+        "fishing": {
+          "all": "所有钓鱼",
+          "water": "其他水域",
+          "crimson_isle": "Crimson Isle",
+          "crystal_hollows": "水晶洞穴",
+          "backwater_bayou": "Backwater Bayou",
+          "moonglade_marsh": "Moonglade Marsh",
+          "lotus_atoll": "Lotus Atoll",
+          "torrhus_canyon": "Torrhus Canyon",
+          "jerrys_workshop": "Jerry 的工坊",
+          "spooky_festival": "Spooky Festival",
+          "fishing_festival": "钓鱼节",
+          "trophy_fishing": "奖杯钓鱼",
+          "frogging": "Frogging"
+        }
+      }
+    },
+    "SKYBLOCK_HIDE_SACK_MESSAGES": {
+      "details": {
+        "name": "隐藏背包消息",
+        "description": "隐藏聊天栏中的 [Sacks] 消息。统计背包物品的功能仍会读取这些消息，因此请保持 Hypixel /settings 中的 Sack Notifications 开启。"
+      }
+    },
+    "SKYBLOCK_COMPACT_STASH": {
+      "details": {
+        "name": "精简储藏消息",
+        "description": "将储藏提示缩短为一行，并移除聊天栏中的上一条提示。"
+      },
+      "info": {
+        "stash": "储藏中："
+      }
     }
   },
   "shared_info": {
@@ -3338,7 +3481,12 @@
       "vanilla": "原版",
       "classic": "经典",
       "japan": "日本",
-      "halloween": "万圣节"
+      "halloween": "万圣节",
+      "storeFailedMessage": "请访问 store.lunarclient.com/category/coins",
+      "storeFailedTitle": "无法打开 Lunar 商店",
+      "storeOpenedMessage": "请在浏览器中继续购买 Lunar 金币",
+      "storeOpenedTitle": "已打开 Lunar 商店",
+      "wrappedCopied": "已将你的 $0 复制到剪贴板"
     }
   },
   "time": {
@@ -3580,7 +3728,13 @@
       "sizeOption": "尺寸设置",
       "nameHighlightingOptions": "名称高亮",
       "visibilityOptions": "可见性",
-      "reminders": "提醒"
+      "reminders": "提醒",
+      "privacyOptions": "隐私",
+      "spiritLeapOverlayOptions": "覆盖显示",
+      "spiritLeapKeybindOptions": "按键绑定",
+      "spiritLeapOrderOptions": "职业顺序",
+      "spiritLeapDebugParty": "队伍",
+      "lightOverlayState": "状态"
     },
     "buttons": {
       "applyToAll": "全部应用",
@@ -3650,7 +3804,9 @@
       "stickyNotesEditNote": "编辑便签",
       "stickyNotesEditNoteDescription": "在便签编辑器中打开此便签",
       "chatPopupsCustomPopups": "自定义弹窗",
-      "chatPopupsCustomPopupsDescription": "打开自动文本操作，用一个显示弹窗的文本操作，为任意聊天消息制作弹窗。"
+      "chatPopupsCustomPopupsDescription": "打开自动文本操作，用一个显示弹窗的文本操作，为任意聊天消息制作弹窗。",
+      "profitTrackerOpenWindow": "打开统计窗口",
+      "profitTrackerOpenWindowDescription": "打开收益统计窗口。仅在 SkyBlock 中可用。"
     },
     "mod-disabled-message": "$0 在此服务器上被禁用",
     "mods-disabled-message": "以下 mod 在此服务器上被禁用：$0",
@@ -7755,7 +7911,163 @@
     "secondButtonCommandDescription": "按钮发送的命令或聊天消息。\n使用正则触发时，美元符号加分组数字会插入该正则分组，但仅当其是玩家名时。",
     "thirdButtonLabel": "第三个按钮",
     "thirdButtonCommand": "第三个按钮命令",
-    "thirdButtonCommandDescription": "按钮发送的命令或聊天消息。\n使用正则触发时，美元符号加分组数字会插入该正则分组，但仅当其是玩家名时。"
+    "thirdButtonCommandDescription": "按钮发送的命令或聊天消息。\n使用正则触发时，美元符号加分组数字会插入该正则分组，但仅当其是玩家名时。",
+    "allowAnalyticsCollection": "数据分析",
+    "allowAnalyticsCollectionDescription": "收集你使用 Lunar Client 的方式信息，帮助我们改进。绝不会分享给 Lunar Client 以外的第三方",
+    "scaleHatOverSkinLayer": "按皮肤层缩放帽子",
+    "scaleHatOverSkinLayerDescription": "让帽子覆盖在皮肤外层之上进行缩放，除非帽子自行指定了设置",
+    "scaleWithHelmet": "戴头盔时缩放",
+    "scaleWithHelmetDescription": "佩戴头盔时缩放此帽子以贴合",
+    "scaleOverSkinLayer": "覆盖皮肤层缩放",
+    "scaleOverSkinLayerDescription": "缩放此帽子使其位于皮肤外层之上",
+    "cardinal": "十字",
+    "diagonal": "对角",
+    "quadrants": "四分格",
+    "nobody": "无",
+    "enableFlyBoostKeybind": "飞行加速按键",
+    "enableFlyBoostKeybindDescription": "为飞行加速使用独立按键：平时正常飞行，按住该按键时飞得更快。",
+    "keybindFlyBoost": "飞行加速",
+    "keybindFlyBoostDescription": "按住此键时启用飞行加速。",
+    "toggleFlyBoost": "切换飞行加速",
+    "toggleFlyBoostDescription": "将飞行加速按键改为按一次开启、再按一次关闭，无需一直按住。",
+    "autoTipMessages": "提示消息",
+    "autoTipMessagesShowAll": "显示全部",
+    "autoTipMessagesHideErrors": "隐藏错误",
+    "autoTipMessagesHideAll": "全部隐藏",
+    "breakAlertSound": "耐久告警音效",
+    "breakAlertSoundDescription": "当物品剩余耐久极低时播放提示音",
+    "breakAlertSubtitle": "耐久告警副标题",
+    "breakAlertSubtitleDescription": "当物品剩余耐久极低时显示副标题",
+    "breakAlertText": "耐久告警文本",
+    "breakAlertTextDescription": "耐久告警副标题的文字。留空则使用默认文本。使用 {item} 动态插入物品名称。",
+    "breakAlertDuration": "耐久告警时长",
+    "breakAlertDurationDescription": "耐久告警副标题在屏幕上停留的时间（秒）",
+    "breakAlertScale": "耐久告警缩放",
+    "breakAlertColor": "耐久告警颜色",
+    "breakAlertArmorOnly": "仅护甲告警",
+    "breakAlertArmorOnlyDescription": "仅对护甲槽位显示耐久告警，不提醒手持物品",
+    "breakAlertThreshold": "耐久告警阈值 (%)",
+    "breakAlertThresholdDescription": "当物品剩余耐久低于此百分比时发出告警",
+    "excludeFreezing": "冰冻",
+    "inventoryKeyboardNavigation": "背包键盘导航",
+    "inventoryKeyboardNavigationDescription": "使用 Tab、方向键、Enter 和空格键浏览并操作背包槽位",
+    "squareConnectedHudCorners": "相连 HUD 直角边角",
+    "squareConnectedHudCornersDescription": "圆角 HUD 与其他 HUD 背景相接处保持直角",
+    "connectedHudSeparators": "显示分隔线",
+    "connectedHudSeparatorsDescription": "当相连的 HUD 中任意一个带圆角时，在它们的交界处绘制一条细线",
+    "connectedHudSeparatorCustomColor": "自定义分隔线颜色",
+    "connectedHudSeparatorCustomColorDescription": "使用自定义的分隔线颜色，而不是根据各 HUD 背景自动对比取色",
+    "connectedHudSeparatorColor": "分隔线颜色",
+    "chatEmojiPickerAutoOpen": "随聊天打开",
+    "chatEmojiPickerAutoOpenDescription": "每次打开聊天栏时同时打开表情选择器。在点击选择器的搜索框之前，输入仍然发送到聊天栏。",
+    "borderlessCompatibilityMode": "兼容模式",
+    "borderlessCompatibilityModeDescription": "可能修复切换窗口时的闪烁，但会增加输入延迟。",
+    "brittleIceOutline": "脆冰描边",
+    "cobwebOutline": "蜘蛛网描边",
+    "cobwebOutlineDescription": "为蜘蛛网添加描边，使其更容易看清",
+    "joinEmoteKeybind": "加入表情动作",
+    "flipHand": "放在副手",
+    "flipHandDescription": "将此玩具放在副手而不是主手！",
+    "turboBoost": "涡轮加速",
+    "turboBoostDescription": "启用 Lunar 的渲染与内存优化，不改变画面外观",
+    "hideSpawnerMobs": "隐藏刷怪笼生物",
+    "hideSpawnerMobsDescription": "隐藏刷怪笼内旋转的生物",
+    "gadget": "玩具",
+    "showGadget": "显示玩具",
+    "skyblockInvincibilityAlert": "显示告警",
+    "showDungeonChests": "显示地牢宝箱",
+    "showKuudraChests": "显示 Kuudra 宝箱",
+    "showMaxCapacity": "显示最大容量",
+    "showIfNone": "没有时也显示",
+    "showIfNoneDescription": "即使没有等待开启的宝箱也显示。",
+    "profitTrackerAutoTrack": "自动统计",
+    "profitTrackerAutoTrackDescription": "开始活动时自动开始统计，停止时自动暂停。",
+    "profitTrackerPauseKeybind": "暂停或继续统计",
+    "profitTrackerPauseKeybindDescription": "暂停或继续 HUD 正在显示的统计；如果当前未在统计，则为对应活动开始一次新的统计。",
+    "profitTrackerPauseAfter": "空闲后暂停",
+    "profitTrackerPauseAfterDescription": "连续多少分钟没有进展后暂停当前统计，以便其他活动可以开始自己的统计。",
+    "profitTrackerEndAfter": "结束统计于",
+    "profitTrackerEndAfterDescription": "统计暂停多少分钟后自动结束并保存到历史记录。",
+    "profitTrackerPriceMode": "物品估价",
+    "profitTrackerPriceModeDescription": "掉落的物品按哪种价格估值。NPC 收购：NPC 不收购的掉落物视为无价值。最高价格：每件物品取 Sell Offer 与 NPC 收购中较高者。新掉落按此计算，已保存的会话保留当时的估价。",
+    "profitTrackerPriceInstaSell": "即时出售",
+    "profitTrackerPriceSellOffer": "Sell Offer",
+    "profitTrackerPriceNpcSell": "NPC 收购",
+    "profitTrackerPriceHighest": "最高价格",
+    "profitTrackerCompactorTracking": "压缩器统计",
+    "profitTrackerCompactorTrackingDescription": "保守：只统计由已计数的物品压缩而来的产出。乐观：所有被压缩的物品都计入。",
+    "profitTrackerCompactorConservative": "保守",
+    "profitTrackerCompactorOptimistic": "乐观",
+    "profitTrackerHudExpanded": "显示物品列表",
+    "profitTrackerHudExpandedDescription": "在 HUD 上显示每件物品的名称和金额，而不是图标。点击 HUD 上的物品也可以切换。",
+    "profitTrackerHudItems": "HUD 物品数",
+    "profitTrackerHudItemsDescription": "HUD 一次显示的物品数量。其余物品可通过图标翻页查看。",
+    "profitTrackerHudTimeFormat": "HUD 时间格式",
+    "profitTrackerHudTimeFormatDescription": "HUD 显示本次统计已运行时间的方式。",
+    "profitTrackerHudShowCount": "显示计数",
+    "profitTrackerHudShowCountDescription": "在 HUD 上显示本次会话的次数，例如委托或 Slayer Boss 数量。",
+    "pairedEmoteJoinRadius": "双人表情提示光环",
+    "pairedEmoteJoinRadiusDescription": "在拥有你可加入的表情动作的玩家周围显示发光光环",
+    "groupEmoteJoinRadius": "团队表情提示光环",
+    "groupEmoteJoinRadiusDescription": "在正在做你可加入的团队表情动作的玩家周围显示发光光环",
+    "pairedEmoteJoinRadiusColor": "光环颜色",
+    "pairedEmoteJoinRadiusColorDescription": "拥有你可加入的表情动作的玩家周围光环的颜色",
+    "groupEmoteJoinRadiusColor": "光环颜色",
+    "groupEmoteJoinRadiusColorDescription": "正在做你可加入的团队表情动作的玩家周围光环的颜色",
+    "appendPreviewToTooltip": "追加到提示框",
+    "appendPreviewToTooltipDescription": "将预览显示在提示框内而不是替换原提示框，这样物品描述文字仍然可见。",
+    "compactPreview": "紧凑",
+    "compactPreviewDescription": "将同类物品合并到一个槽位，并隐藏空槽位。",
+    "mapPreviewSize": "地图大小",
+    "large": "大",
+    "overridePreviewSettings": "覆盖设置",
+    "overridePreviewSettingsDescription": "使用此预览自己的设置，而不是全局设置。",
+    "spiritLeapMenuWheelLayout": "快速 Leap 布局",
+    "spiritLeapQuickLeapScale": "快速 Leap 缩放",
+    "spiritLeapAlwaysTint": "始终着色",
+    "spiritLeapAlwaysTintDescription": "即使未悬停，也按职业颜色为每个 Leap 按钮着色。",
+    "spiritLeapHideSettings": "隐藏快速 Leap 设置",
+    "spiritLeapHideSettingsDescription": "隐藏“设置”和“切换到地图”按钮。",
+    "spiritLeapClassOrder": "职业顺序",
+    "spiritLeapClassOrderDescription": "Spirit Leap 菜单中玩家按职业排列的顺序。",
+    "spiritLeapLockClassPositions": "锁定职业位置",
+    "spiritLeapArcherColor": "弓箭手",
+    "spiritLeapBerserkColor": "狂战士",
+    "spiritLeapHealerColor": "治疗者",
+    "spiritLeapMageColor": "法师",
+    "spiritLeapTankColor": "坦克",
+    "spiritLeapDeadColor": "已死亡",
+    "spiritLeapLockClassPositionsDescription": "即使其他槽位为空，也让每个职业固定在同一槽位。",
+    "spiritLeapDebugSelfClass": "你的职业",
+    "spiritLeapDebugUnknownClass": "未知",
+    "spiritLeapDebugTeammate1": "队友 1",
+    "spiritLeapDebugTeammate1Class": "职业",
+    "spiritLeapDebugTeammate1Dead": "已死亡",
+    "spiritLeapDebugTeammate2": "队友 2",
+    "spiritLeapDebugTeammate2Class": "职业",
+    "spiritLeapDebugTeammate2Dead": "已死亡",
+    "spiritLeapDebugTeammate3": "队友 3",
+    "spiritLeapDebugTeammate3Class": "职业",
+    "spiritLeapDebugTeammate3Dead": "已死亡",
+    "spiritLeapDebugTeammate4": "队友 4",
+    "spiritLeapDebugTeammate4Class": "职业",
+    "spiritLeapDebugTeammate4Dead": "已死亡",
+    "spiritLeapShowLeapKeybinds": "显示 Leap 按键",
+    "spiritLeapHoverPop": "悬停弹出",
+    "spiritLeapShowLeapKeybindsDescription": "在玩家旁边显示跳向该玩家所用的职业 Leap 按键。",
+    "spiritLeapArcherKeybind": "Leap 到弓箭手",
+    "spiritLeapArcherKeybindDescription": "打开 Spirit Leap 菜单时，跳向第一个存活的弓箭手。",
+    "spiritLeapBerserkKeybind": "Leap 到狂战士",
+    "spiritLeapBerserkKeybindDescription": "打开 Spirit Leap 菜单时，跳向第一个存活的狂战士。",
+    "spiritLeapHealerKeybind": "Leap 到治疗者",
+    "spiritLeapHealerKeybindDescription": "打开 Spirit Leap 菜单时，跳向第一个存活的治疗者。",
+    "spiritLeapMageKeybind": "Leap 到法师",
+    "spiritLeapMageKeybindDescription": "打开 Spirit Leap 菜单时，跳向第一个存活的法师。",
+    "spiritLeapTankKeybind": "Leap 到坦克",
+    "spiritLeapTankKeybindDescription": "打开 Spirit Leap 菜单时，跳向第一个存活的坦克。",
+    "spiritLeapDuplicateClass": "重复职业",
+    "spiritLeapDuplicateClassDescription": "当有多名存活队友属于该按键对应的职业时，跳向第一个还是谁都不跳。",
+    "spiritLeapMenuWheelLayoutDescription": "将玩家按上、下、左、右（十字）、四角（对角）或屏幕四个区域的卡片（四分格）排列在快速 Leap 中。"
   },
   "gui": {
     "components": {
@@ -7942,7 +8254,8 @@
         "symbols": "符号",
         "flags": "旗帜",
         "hint": "点击添加，右键收藏。",
-        "full": "你的消息已没有空间容纳该表情"
+        "full": "你的消息已没有空间容纳该表情",
+        "move": "拖动以移动。"
       },
       "profileShare": {
         "title": "配置分享",
@@ -8108,6 +8421,356 @@
         "open": "打开赠礼挑战",
         "enter": "进入赠礼挑战",
         "description": "向其他玩家赠送装扮以提升排名、赚取额外积分，并解锁专属 Gauntlet Pass 奖励。"
+      },
+      "stopPreview": "停止",
+      "adventCalendar": {
+        "title": "降临节日历",
+        "description": "每天领取一份免费奖励！",
+        "label": "免费奖励！"
+      },
+      "giftRequests": {
+        "title": "好友的礼物请求",
+        "friendTitle": "$0 的礼物请求",
+        "description": "在 $0 期间完成好友的请求即可获得额外积分。",
+        "close": "关闭",
+        "gift": "赠送",
+        "bonusPoints": "+$0 积分",
+        "bonusPointsTooltip": "你的 10% 请求加成，在本次赠送的常规积分之外额外获得。",
+        "empty": "当前没有未完成的礼物请求",
+        "emptySearch": "没有符合搜索条件的请求",
+        "search": "搜索好友或物品...",
+        "viewAll": "查看所有好友的请求（$0）",
+        "sortLabel": "排序方式",
+        "sortNewest": "最新",
+        "sortFriend": "按好友",
+        "friendCountSingular": "$0 有 $1 个礼物请求",
+        "friendCountPlural": "$0 有 $1 个礼物请求",
+        "totalCountSingular": "好友共有 $0 个未完成的请求",
+        "totalCountPlural": "好友共有 $0 个未完成的请求",
+        "menuLabel": "礼物请求（$0）"
+      },
+      "copiedToClipboard": "已复制到剪贴板！",
+      "profitTracker": {
+        "title": "收益统计",
+        "builtIn": {
+          "slayer": {
+            "name": "Slayer",
+            "unit": "个 Boss",
+            "unitCount": {
+              "one": "$0 个 Boss",
+              "other": "$0 个 Boss"
+            },
+            "autoHint": "生成 Boss 时自动开始统计。",
+            "restartHint": "当你生成 Boss 时",
+            "costsLabel": "任务费用",
+            "spentCoinsLabel": "Slayer 任务"
+          },
+          "dungeons": {
+            "name": "地牢",
+            "unit": "次通关",
+            "unitCount": {
+              "one": "$0 次",
+              "other": "$0 次"
+            },
+            "autoHint": "进入地牢时自动开始统计。",
+            "restartHint": "当你进入地牢时",
+            "costsLabel": "开箱费用",
+            "spentCoinsLabel": "宝箱开启"
+          },
+          "farming": {
+            "name": "耕种",
+            "unit": "株作物",
+            "unitCount": {
+              "one": "$0 株作物",
+              "other": "$0 株作物"
+            },
+            "autoHint": "在 Garden 中破坏作物时自动开始统计。",
+            "restartHint": "当你在 Garden 中破坏作物时",
+            "costsLabel": "成本",
+            "spentCoinsLabel": "金币支出"
+          },
+          "mining": {
+            "name": "挖矿",
+            "unit": "次委托",
+            "unitCount": {
+              "one": "$0 次委托",
+              "other": "$0 次委托"
+            },
+            "autoHint": "在矮人矿井、水晶洞穴或 Glacite 隧道中挖矿时自动开始统计。",
+            "restartHint": "当你在矿区挖矿时",
+            "costsLabel": "成本",
+            "spentCoinsLabel": "金币支出"
+          },
+          "ritual": {
+            "name": "神话仪式",
+            "unit": "个地洞",
+            "unitCount": {
+              "one": "$0 个地洞",
+              "other": "$0 个地洞"
+            },
+            "autoHint": "挖开 Griffin 地洞时自动开始统计。",
+            "restartHint": "当你挖开 Griffin 地洞时",
+            "costsLabel": "成本",
+            "spentCoinsLabel": "金币支出",
+            "coinsLabel": "挖出的金币",
+            "coinSource": "从 Griffin 地洞中挖出。"
+          },
+          "foraging": {
+            "name": "砍伐",
+            "unit": "棵树木",
+            "unitCount": {
+              "one": "$0 棵树",
+              "other": "$0 棵树"
+            },
+            "autoHint": "在砍伐岛屿获得砍伐经验时自动开始统计。",
+            "restartHint": "当你在砍伐岛屿获得砍伐经验时",
+            "costsLabel": "成本",
+            "spentCoinsLabel": "金币支出"
+          },
+          "fishing": {
+            "name": "钓鱼",
+            "unit": "只海怪",
+            "unitCount": {
+              "one": "$0 只海怪",
+              "other": "$0 只海怪"
+            },
+            "autoHint": "钓到鱼或海怪时自动开始统计。",
+            "restartHint": "当你钓到鱼或海怪时",
+            "costsLabel": "成本",
+            "spentCoinsLabel": "金币支出"
+          }
+        },
+        "customTracker": {
+          "unit": "个掉落物",
+          "unitCount": {
+            "one": "$0 个掉落物",
+            "other": "$0 个掉落物"
+          },
+          "autoHint": "当此统计追踪的任意物品掉落时自动开始统计。",
+          "restartHint": "当追踪的物品掉落时",
+          "costsLabel": "物品成本",
+          "spentCoinsLabel": "金币支出"
+        },
+        "format": {
+          "perHour": "$0/小时",
+          "pacePerHour": "$0 / 小时",
+          "pacePerMinute": "$0 / 分钟",
+          "hoursMinutes": "$0小时$1分钟",
+          "minutes": "$0分钟",
+          "ago": "$0前",
+          "range": "$0 至 $1",
+          "lessThan": "<$0",
+          "moreThan": ">$0",
+          "today": "今天",
+          "yesterday": "昨天",
+          "sessions": {
+            "one": "$0 次统计",
+            "other": "$0 次统计"
+          },
+          "items": {
+            "one": "$0 件物品",
+            "other": "$0 件物品"
+          },
+          "days": {
+            "one": "$0 天",
+            "other": "$0 天"
+          }
+        },
+        "common": {
+          "cancel": "取消",
+          "profit": "收益",
+          "coinsPerHour": "金币 / 小时",
+          "total": "总计",
+          "length": "时长",
+          "live": "实时",
+          "coins": "金币",
+          "drops": "掉落",
+          "notTracked": "未统计",
+          "tracked": "已统计 $0"
+        },
+        "navigation": {
+          "activities": "活动",
+          "customTrackers": "自定义统计",
+          "liveTab": "实时",
+          "historyTab": "历史",
+          "lifetimeTab": "总计",
+          "itemsTab": "物品",
+          "editTracker": "编辑统计项"
+        },
+        "valuation": {
+          "label": "估价方式",
+          "whenDropped": "掉落时",
+          "now": "当前",
+          "title": "物品价值",
+          "text": "掉落时：按每件物品掉落那一刻的价格计算。当前：按你的“物品估价”设置用当前价格计算所有物品，已保存的统计也包括在内。没有当前价格的物品会保留统计时的价格。"
+        },
+        "live": {
+          "paused": "已暂停",
+          "pausedTooltip": "暂停期间不计时间和掉落。暂停时长会单独记录，因此金币/小时不受影响。",
+          "liveClock": "实时 · $0",
+          "auto": "自动",
+          "autoTooltipTitle": "自动",
+          "autoRules": "空闲 $0 后暂停，暂停 $1 后结束。",
+          "manual": "手动",
+          "manualTooltipTitle": "手动统计中",
+          "manualTooltip": "一直运行，直到你暂停或结束。",
+          "resume": "继续",
+          "pause": "暂停",
+          "endSession": "结束统计",
+          "notTracking": "当前未在统计 $0",
+          "autoOff": "自动开始已关闭。准备好后手动开始一次统计。",
+          "autoTrackingOff": "设置中已关闭自动统计。开启后才会自动开始活动统计。",
+          "startSession": "开始统计",
+          "runningElsewhere": "$0 正在统计中（$1，$2）",
+          "openRunning": "打开 $0",
+          "switchSession": "结束 $0 并开始 $1",
+          "lastSession": "上次统计：$0 · $1 ·",
+          "lastSessionLength": "用时 $0"
+        },
+        "tiles": {
+          "afterCosts": "扣除 $0 $1 后",
+          "noCosts": "未统计成本",
+          "unreadSackItems": "* Hypixel 隐藏了 $0 个背包物品（$1）。本次会话中这类物品不会被计入。",
+          "afterCostsShort": "扣除成本后",
+          "recentRate": "最近 $0：$1",
+          "tracked": "已统计 $0",
+          "over": "超过 $0",
+          "stillRunning": "仍在进行",
+          "ended": "已于 $0 结束",
+          "best": "最佳 $0",
+          "averageKill": "平均击杀",
+          "averageKillTitle": "平均击杀时间",
+          "averageKillText": "从生成 Boss 到击杀的耗时，取 $0 的平均值。",
+          "fastest": "最快为 $0。",
+          "blocksPerSecond": "方块 / 秒",
+          "powder": "宝石粉末",
+          "notInProfit": "不计入收益",
+          "powderText": "粉末无法出售，因此会在此统计，但不计入收益和金币/小时。",
+          "inquisitors": "Inquisitor 数量",
+          "inquisitorRate": "每 $0 个中出现 1 个",
+          "inquisitorsTitle": "Minos Inquisitor",
+          "inquisitorsText": "本次会话挖出的 Inquisitor 数量。它们的掉落和其他怪物一样计入收益。"
+        },
+        "session": {
+          "chart": "图表",
+          "rateWindowLast": "最近 $0",
+          "rateWindowEnding": "$0（截至 $1）",
+          "at": "于 $0",
+          "sessionAverage": "本次平均",
+          "atTrackedPrices": "按统计时价格"
+        },
+        "dropList": {
+          "item": "物品",
+          "quantity": "数量",
+          "each": "单价",
+          "eachTitle": "每件物品平均价格",
+          "eachText": "每件掉落物在掉落时按当时的 Bazaar Sell Offer 或最低 BIN 计价。“单价”是这些价格的平均值，因此会随市场波动。",
+          "eachTextNow": "每件物品按你的“物品估价”设置下当前可出售的价格计价。带 * 的物品表示没有当前价格，将保留统计时的价格。",
+          "shareOfIncome": "收入占比",
+          "spent": "支出",
+          "shareOfSpending": "支出占比",
+          "price": "价格",
+          "priceRange": "价格区间",
+          "now": "当前",
+          "trackedAt": "统计时",
+          "perItem": "每个 $0",
+          "unpriced": "没有当前价格，因此保留统计时的价格。",
+          "editHint": "回车保存，Esc 取消",
+          "share": "占比",
+          "income": "收入",
+          "other": {
+            "one": "其他（$0 件物品）",
+            "other": "其他（$0 件物品）"
+          }
+        },
+        "history": {
+          "date": "日期",
+          "session": "统计",
+          "noSessionsOn": "$0 上没有已保存的统计",
+          "noSessions": "还没有统计记录",
+          "emptyText": "$0 已完成的统计会显示在这里。",
+          "ended": "结束于",
+          "back": "历史",
+          "options": "统计选项",
+          "rename": "重命名",
+          "copyForDiscord": "复制为 Discord 格式",
+          "exportJson": "导出 JSON",
+          "discordProfit": "收益 **$0**",
+          "discordDrop": "$0 ×$1",
+          "discordFooter": "Lunar Client 收益统计",
+          "deleteSession": "删除本次统计"
+        },
+        "lifetime": {
+          "average": "平均 $0",
+          "notEnough": "数据还不够",
+          "notEnoughText": "$0 的累计数据会在你完成统计后逐步累积。",
+          "daily": "每日",
+          "items": "物品",
+          "calendar": "日历",
+          "totalBy": "按 $0 汇总",
+          "dragToScroll": "拖动以滚动",
+          "earlierDays": "更早",
+          "laterDays": "更晚",
+          "openInHistory": "点击在历史中打开",
+          "week": "周",
+          "less": "少",
+          "more": "多",
+          "loss": "亏损",
+          "bestDay": "最佳单日",
+          "calendarHint": "点击某一天查看当天的统计",
+          "last7Days": "7天",
+          "last30Days": "30天",
+          "allTime": "全部时间",
+          "custom": "自定义",
+          "pickRange": "选择开始和结束日期",
+          "apply": "应用"
+        },
+        "picker": {
+          "search": "搜索 $0",
+          "nothingMatches": "没有匹配项"
+        },
+        "modals": {
+          "endTitle": "结束本次统计？",
+          "endAutomatic": "已保存到历史记录。下一次统计将在 $0 后开始。",
+          "endManual": "已保存到历史记录。",
+          "deleteSessionTitle": "删除本次统计？",
+          "deleteSessionBody": "它将从历史记录和累计总计中移除。此操作无法撤销。",
+          "deleteTrackerTitle": "删除 $0？",
+          "deleteTrackerSessions": "其 $0 和累计数据也会一并删除。此操作无法撤销。",
+          "deleteTrackerEmpty": "此统计项还没有任何记录。此操作无法撤销。",
+          "deleteTracker": "删除统计项"
+        },
+        "editor": {
+          "newTracker": "新建统计项",
+          "createTracker": "创建统计项",
+          "icon": "图标",
+          "name": "名称",
+          "namePlaceholder": "例如 Ender Nodes",
+          "autoStart": "自动开始",
+          "autoStartHint": "任意追踪物品掉落时开始一次统计。",
+          "trackedItems": "追踪的物品",
+          "countedItems": "计数的物品",
+          "noItems": "还没有物品",
+          "noItemsText": "从最近掉落中添加物品，或搜索 SkyBlock 中的任意物品。",
+          "duplicate": "复制统计项",
+          "searchPlaceholder": "搜索 SkyBlock 物品",
+          "noMatches": "没有与“$0”匹配的物品",
+          "checkSpelling": "检查拼写，或搜索名称的一部分。",
+          "results": "结果",
+          "recentlyDropped": "最近掉落",
+          "recentWindow": "最近 30 分钟",
+          "searching": "搜索中…",
+          "moreResults": "还有 $0 个结果。继续输入以缩小范围。",
+          "recentDrop": "×$0 · $1",
+          "remove": "移除",
+          "income": "收入",
+          "cost": "成本",
+          "costHint": "成本物品在离开你的背包或储藏时计入。",
+          "added": "已添加",
+          "add": "添加",
+          "droppedThisSession": "本次会话 $0",
+          "usedThisSession": "本次会话已使用 $0"
+        }
       }
     },
     "minimap": {
@@ -8241,7 +8904,8 @@
       "song": "歌曲：$0",
       "yes": "是",
       "no": "否",
-      "lunarPlusEmote": "§d每月免费 Lunar§a+ §d表情"
+      "lunarPlusEmote": "§d每月免费 Lunar§a+ §d表情",
+      "joinEmotePrompt": "按 $0 与 $2 一起 $1"
     },
     "sprays": {
       "available": "可用",
@@ -8554,7 +9218,8 @@
         "plusMessage": "选择标志上加号的颜色。",
         "badgeTitle": "装备徽章",
         "badgeMessage": "点击徽章即可显示在名字旁，点击“无”可取下。"
-      }
+      },
+      "noLunarPlusColor": "无"
     },
     "badges": {
       "expires_today": "今天到期。",
@@ -8563,6 +9228,15 @@
       "expired_today": "今天已过期。",
       "expired_singular": "已于 $0 天前过期。",
       "expired_plural": "已于 $0 天前过期。"
+    },
+    "flashback": {
+      "incompatibleModsMessage": "你安装了一些已知会在加载回放时导致崩溃的模组\n请移除以下模组后再加载回放：\n\n§c$0",
+      "incompatibleModsTitle": "不兼容的模组"
+    },
+    "replaymod": {
+      "outOfMemoryMessage": "客户端在渲染视频时内存不足。\n你可以在启动器中增大内存分配。\n另一个常见解决方法是渲染回放前将抗锯齿（Anti-Aliasing）降低到 2x 或 4x。",
+      "outOfMemoryTitle": "内存不足",
+      "pathPreviewHidden": "路径预览当前已隐藏，但关键帧已设置。"
     }
   },
   "polling_rate": {
@@ -8633,7 +9307,8 @@
     "gameEventKuudraStart": "进入 Kuudra 之洞",
     "gameEventRareDrop": "稀有掉落：$0",
     "gameEventIslandVisitor": "$0 正在拜访",
-    "gameEventPartyMinigame": "小游戏：$0"
+    "gameEventPartyMinigame": "小游戏：$0",
+    "nativesMissing": "Rewind 的压缩库在当前系统上不可用。"
   },
   "messages": {
     "profileDisconnectUnavailable": "使用 /disconnectprofile 前请先连接多人服务器。",
@@ -8644,7 +9319,13 @@
     "clickToCopyIp": "点击复制加入 IP",
     "startedHostingWorldPrefix": "已创建联机，可加入该世界于 ",
     "startedHostingWorldSuffix": ".",
-    "hostedWorldHint": "你现在可以按 §b$0§r 来§b邀请好友§r"
+    "hostedWorldHint": "你现在可以按 §b$0§r 来§b邀请好友§r",
+    "breakAlertHelmet": "头盔",
+    "breakAlertChestplate": "胸甲",
+    "breakAlertLeggings": "护腿",
+    "breakAlertBoots": "靴子",
+    "breakAlertSubtitle": "$0 即将损坏",
+    "breakAlertSubtitlePlural": "$0 即将损坏"
   },
   "popups": {
     "rewindTimelineSwitched": "已将时间轴切换到 $0",
@@ -8842,7 +9523,27 @@
       "enableSprays": "启用喷漆",
       "close": "关闭"
     },
-    "chatSearchKeybindInChat": "你将“$0”设为聊天搜索按键。\n该按键在聊天界面打开时无效，因为会与输入冲突。\n聊天打开时只能使用带 CTRL、ALT 或功能键的按键。"
+    "chatSearchKeybindInChat": "你将“$0”设为聊天搜索按键。\n该按键在聊天界面打开时无效，因为会与输入冲突。\n聊天打开时只能使用带 CTRL、ALT 或功能键的按键。",
+    "rewindEncodersDetecting": "暂时无法渲染：编码器正在加载，请稍后再试。",
+    "rewindNoEncoder": "无法渲染：所选编码器不可用，请选择其他编码器或编码格式。",
+    "rewindFileUnreadable": "无法读取此 Rewind 文件，文件可能已损坏或不完整。",
+    "rewindLauncherTitle": "Rewind",
+    "rewindLauncherUnreadable": "无法打开此录像，它可能已被移动、删除或损坏。",
+    "rewindLauncherOtherVersion": "此录像是在 Minecraft $0 上录制的，请在该版本中打开观看。",
+    "rewindLauncherModOff": "请开启 Rewind 模组后再打开此录像。",
+    "hostedWorldSettingsNotSaved": "无法保存此世界的联机设置，更改将在下次加载时重置。",
+    "startupWorldLogin": "请先登录，再从启动器打开世界！",
+    "startupWorldNotFound": "找不到名为 $0 的已保存世界。",
+    "startupWorldFailed": "无法打开世界 $0。",
+    "profitTrackerSessionCopied": "已将本次统计复制到剪贴板",
+    "emoteJoinNotJoinable": "当前无法加入该表情动作。",
+    "emoteJoinAlreadyTaken": "被别人抢先了！",
+    "emoteJoinNotNearby": "当前无法到达该玩家，请稍后再试。",
+    "spiritLeapNoClass": "无法 Leap：队伍中没有存活的 $0",
+    "spiritLeapDuplicateClass": "无法 Leap：队伍中有多名存活的 $0",
+    "enableWaypointModForEffigyWaypoints": "需要开启 Waypoint 模组才能看到未激活的 Effigy 路径点！",
+    "profileListFull": "你的配置列表已满，请删除一个配置以腾出空位。",
+    "reloadedCustomFilter": "已重新加载自定义过滤器！"
   },
   "safety": {
     "maliciousServer": {
@@ -8903,5 +9604,13 @@
     "yesterday": "昨天",
     "inDays": "$0 天后",
     "daysAgo": "$0 天前"
+  },
+  "lunar": {
+    "key": {
+      "categories": {
+        "cosmetics": "Lunar 外观"
+      },
+      "openCosmeticsLocker": "打开外观储物柜"
+    }
   }
 }

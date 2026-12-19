@@ -40,7 +40,7 @@ public class LunarZhMod {
 
 
     /** 模组版本，需与 build.ps1 里的 mcmod.info 保持一致 */
-    public static final String VERSION = "3.3.5";
+    public static final String VERSION = "3.3.6";
     private static final String LANG_TOKEN = "lang/lunar/";
     /** 旧 CJK 图集补丁（GL ERROR 1281 刷屏），agent 路线生效后关闭 */
     private static final boolean ENABLE_OLD_ATLAS = false;
@@ -56,9 +56,15 @@ public class LunarZhMod {
     private static Field mcInstanceField;
     private static Field mcScreenField;
 
-    private Object manager;
-    private List<Field> jsonFields = new ArrayList<Field>();
-    private boolean discoveryFailed;
+    private volatile Object manager;
+    private volatile List<Field> jsonFields = new ArrayList<Field>();
+    /** 已定位的 Lunar 服务注册表（旧版没有，靠 findManagerInstance 兜底）；只在后台线程读写 */
+    private ServiceRegistry serviceRegistry;
+    private String managerName;
+    private Class<?> managerClass;
+    private long lastLegacyScanAt;
+    private long lastDiscoverLogAt;
+    private String lastDiscoverLogMsg;
 
     private static final String DIAG_JS =
             "(function(){try{var o=[];o.push('href='+location.href);o.push('ready='+document.readyState);"
@@ -165,11 +171,19 @@ public class LunarZhMod {
         MinecraftForge.EVENT_BUS.register(this);
         startWebThread();
         ensureAgentConfig();
+        // 字体释放与语言管理器发现互不依赖：分开跑，避免发现流程阻塞字体安装
+        Thread fonts = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                installFonts();
+            }
+        }, "lunarzh-fonts");
+        fonts.setDaemon(true);
+        fonts.start();
         Thread discovery = new Thread(new Runnable() {
             @Override
             public void run() {
-                discover();
-                installFonts();
+                discoverLoop();
             }
         }, "lunarzh-discovery");
         discovery.setDaemon(true);
@@ -1840,24 +1854,28 @@ public class LunarZhMod {
             }
         }
         if (!LunarZhConfig.enabled) return;
-        if (ticks % 20 != 0) return;
-        if (discoveryFailed && ticks > 20 * 60) return;
-        if (injected && ENABLE_OLD_ATLAS) tickCjk();
+        Object mgr = manager;
+        if (mgr == null) return; // 语言管理器由后台线程发现并重试，主线程不扫 jar
         try {
-            if (manager == null && !discover()) return;
-            if (injected && stillChinese()) {
-                stableChecks++;
-                if (stableChecks > 30) return;   // 稳定 30 秒后停止检查
+            if (!injected) {
+                // 管理器一就绪就立刻注入，不再等 20 tick 的节拍
+                if (apply()) {
+                    log("injected (" + mgr.getClass().getName() + ")");
+                    injected = true;
+                    translationReady = true;
+                    stableChecks = 0;
+                }
                 return;
             }
-            if (apply()) {
-                if (!injected) log("injected (" + manager.getClass().getName() + ")");
-                injected = true;
-                translationReady = true;
+            if (ticks % 20 != 0) return;
+            if (ENABLE_OLD_ATLAS) tickCjk();
+            // Lunar 切换语言/重载语言表时会换掉 JsonObject，这里持续盯着，掉了就补回中文
+            if (!stillChinese() && apply()) {
+                log("re-injected (language table reloaded)");
                 stableChecks = 0;
             }
         } catch (Throwable t) {
-            if (!injected) log("retry: " + t);
+            if (ticks % 200 == 0) log((injected ? "apply failed: " : "retry: ") + t);
         }
     }
 
@@ -1993,39 +2011,213 @@ public class LunarZhMod {
 
     // ---------- 运行时发现 ----------
 
-    private boolean discover() {
+    /**
+     * 后台线程：反复尝试定位语言管理器，直到成功。
+     * 前 5 秒快速重试（Lunar 的服务表此时可能还没建好），之后 3 秒一次，最终 30 秒一次，永不放弃。
+     */
+    private void discoverLoop() {
+        int attempts = 0;
+        while (manager == null) {
+            boolean ok = discover();
+            if (ok) return;
+            attempts++;
+            long wait = attempts <= 10 ? 500L : (attempts <= 30 ? 3000L : 30000L);
+            try {
+                Thread.sleep(wait);
+            } catch (InterruptedException e) {
+                return;
+            }
+        }
+    }
+
+    private synchronized boolean discover() {
         try {
+            if (manager != null) return true;
             File jar = locateLunarJar();
             if (jar == null) {
-                log("lunar.jar not found");
-                discoveryFailed = true;
+                discoverLog("lunar.jar not found");
                 return false;
             }
-            String managerName = scanForToken(jar, LANG_TOKEN);
-            if (managerName == null) {
-                log("no class with " + LANG_TOKEN);
-                discoveryFailed = true;
-                return false;
+            if (managerClass == null) {
+                String name = scanForToken(jar, LANG_TOKEN);
+                if (name == null) {
+                    discoverLog("no class with " + LANG_TOKEN);
+                    return false;
+                }
+                managerName = name;
+                managerClass = Class.forName(name, false, getClass().getClassLoader());
+                log("manager class=" + name);
             }
-            Class<?> managerClass = Class.forName(managerName, false, getClass().getClassLoader());
-            Object found = findManagerInstance(jar, managerName, managerClass);
+            // 新版 Lunar：语言管理器等组件由服务注册表（静态 Map<Class, 组件>）统一管理
+            Object found = findViaServiceRegistry(jar);
+            if (found == null && serviceRegistry == null) {
+                // 旧版 Lunar：客户端单例持有语言管理器；jar 里没有服务注册表时才走这条耗时路径
+                long now = System.currentTimeMillis();
+                if (now - lastLegacyScanAt >= 2000L) {
+                    lastLegacyScanAt = now;
+                    found = findManagerInstance(jar, managerName, managerClass);
+                }
+            }
             if (found == null) {
-                discoveryFailed = true;
+                discoverLog("manager instance not ready");
                 return false;
             }
-            manager = found;
+            List<Field> fields = new ArrayList<Field>();
             for (Field f : managerClass.getDeclaredFields()) {
                 if (f.getType() == JsonObject.class && !Modifier.isStatic(f.getModifiers())) {
                     f.setAccessible(true);
-                    jsonFields.add(f);
+                    fields.add(f);
                 }
             }
-            log("manager=" + managerName + " jsonFields=" + jsonFields.size());
+            jsonFields = fields;
+            manager = found; // volatile 写，主线程读到后能看见上面的 jsonFields
+            log("manager=" + managerName + " jsonFields=" + fields.size());
             return true;
         } catch (Throwable t) {
-            log("discover failed: " + t);
-            discoveryFailed = true;
+            discoverLog("discover failed: " + t);
             return false;
+        }
+    }
+
+    /** 发现阶段的日志限频，避免每 0.5 秒刷一行 */
+    private void discoverLog(String msg) {
+        long now = System.currentTimeMillis();
+        if (msg.equals(lastDiscoverLogMsg) && now - lastDiscoverLogAt < 30000L) return;
+        lastDiscoverLogMsg = msg;
+        lastDiscoverLogAt = now;
+        log(msg);
+    }
+
+    /** 从服务注册表取语言管理器实例 */
+    private Object findViaServiceRegistry(File jar) {
+        try {
+            if (serviceRegistry == null) {
+                serviceRegistry = locateServiceRegistry(jar);
+                if (serviceRegistry != null) log("service registry=" + serviceRegistry.describe());
+            }
+            if (serviceRegistry == null) return null;
+            Object v = serviceRegistry.lookup(managerClass);
+            if (managerClass.isInstance(v)) {
+                log("instance via " + serviceRegistry.describe());
+                return v;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /**
+     * 在管理器类所在包及其上两级包里找服务注册表：
+     * 带静态 Map<Class<?>, ?> 字段（或静态 (Class) -> Optional 查询方法）的类。
+     */
+    private ServiceRegistry locateServiceRegistry(File jar) {
+        String pkg = managerClass.getName();
+        int dot = pkg.lastIndexOf('.');
+        if (dot > 0) pkg = pkg.substring(0, dot);
+        ClassLoader cl = managerClass.getClassLoader() != null ? managerClass.getClassLoader() : getClass().getClassLoader();
+        for (int depth = 0; depth < 3 && pkg != null && pkg.length() > 0; depth++) {
+            String prefix = pkg.replace('.', '/') + "/";
+            ServiceRegistry r = scanRegistryInPackage(jar, prefix, cl);
+            if (r != null) return r;
+            int k = pkg.lastIndexOf('.');
+            pkg = k > 0 ? pkg.substring(0, k) : null;
+        }
+        return null;
+    }
+
+    private ServiceRegistry scanRegistryInPackage(File jar, String prefix, ClassLoader cl) {
+        ZipFile zip = null;
+        try {
+            zip = new ZipFile(jar);
+            java.util.Enumeration<? extends ZipEntry> en = zip.entries();
+            while (en.hasMoreElements()) {
+                ZipEntry e = en.nextElement();
+                String n = e.getName();
+                if (!n.startsWith(prefix) || !n.endsWith(".class")) continue;
+                String rest = n.substring(prefix.length());
+                if (rest.indexOf('/') >= 0 || rest.indexOf('$') >= 0) continue;
+                byte[] bytes = readAll(zip, e);
+                final String[] fieldName = {null};
+                final String[] methodName = {null};
+                try {
+                    new org.objectweb.asm.ClassReader(bytes).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        @Override
+                        public org.objectweb.asm.FieldVisitor visitField(int access, String name, String desc, String sig, Object value) {
+                            if ((access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0
+                                    && "Ljava/util/Map;".equals(desc) && sig != null && sig.contains("Ljava/lang/Class<")) {
+                                fieldName[0] = name;
+                            }
+                            return null;
+                        }
+
+                        @Override
+                        public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                            if ((access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0
+                                    && "(Ljava/lang/Class;)Ljava/util/Optional;".equals(desc)) {
+                                methodName[0] = name;
+                            }
+                            return null;
+                        }
+                    }, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+                } catch (Throwable ignored) {
+                    continue;
+                }
+                if (fieldName[0] == null) continue; // 只认带 Map<Class<?>, ?> 注册表的类，避免误选同名签名的普通工具方法
+                try {
+                    String cn = n.substring(0, n.length() - 6).replace('/', '.');
+                    Class<?> c = Class.forName(cn, false, cl);
+                    Field field = c.getDeclaredField(fieldName[0]);
+                    field.setAccessible(true);
+                    Method method = null;
+                    if (methodName[0] != null) {
+                        try {
+                            method = c.getDeclaredMethod(methodName[0], Class.class);
+                            method.setAccessible(true);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    return new ServiceRegistry(field, method);
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (zip != null) try { zip.close(); } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    /** Lunar 服务注册表：静态 Map<Class<?>, 组件>，新版本用它按类型取语言管理器 */
+    private static final class ServiceRegistry {
+        private final Field mapField;
+        private final Method optionalLookup;
+
+        ServiceRegistry(Field mapField, Method optionalLookup) {
+            this.mapField = mapField;
+            this.optionalLookup = optionalLookup;
+        }
+
+        Object lookup(Class<?> type) {
+            if (mapField != null) {
+                try {
+                    Object map = mapField.get(null);
+                    if (map instanceof Map) return ((Map<?, ?>) map).get(type);
+                } catch (Throwable ignored) {
+                }
+            }
+            if (optionalLookup != null) {
+                try {
+                    Object r = optionalLookup.invoke(null, type);
+                    if (r instanceof java.util.Optional) return ((java.util.Optional<?>) r).orElse(null);
+                } catch (Throwable ignored) {
+                }
+            }
+            return null;
+        }
+
+        String describe() {
+            if (mapField != null) return mapField.getDeclaringClass().getName() + "." + mapField.getName();
+            return optionalLookup.getDeclaringClass().getName() + "." + optionalLookup.getName();
         }
     }
 
